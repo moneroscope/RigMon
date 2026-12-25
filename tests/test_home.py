@@ -7,9 +7,8 @@ from telegram import ReplyKeyboardMarkup, ReplyKeyboardRemove
 
 from rigmon import constants
 from rigmon.bot import formatting, keyboards
-from rigmon.bot.handlers import home
+from rigmon.bot.handlers import home, status
 from rigmon.bot.handlers import processes as proc
-from rigmon.bot.handlers import status
 from rigmon.domain.models import Miner, NodeInfo, RigSummary, WorkerStats
 from tests.fakes import FakeContext, FakeMessage, FakeQuery, FakeUpdate, make_settings
 

@@ -3,6 +3,21 @@
 Versions are `MAJOR.MINOR.PATCH`. 5.x is the rewrite of the 4.3.6 bot; see
 `docs/MIGRATION.md`.
 
+## 5.16.1
+
+- Fix: private values no longer reach `bot_log.log`. A failed MoneroOcean
+  request logged its full address, wallet included. Every log line, including
+  library messages and tracebacks, is now masked as it is written: anything
+  shaped like a bot token, Monero address, Authorization header or heartbeat
+  URL, plus the exact token, wallet, hostname and Telegram ID from your config.
+- Fix: `/log` did not recognise a bot token inside a Telegram API address
+  (`bot<token>`). It uses the same masking now.
+- The tests no longer touch real config files. Run from the bot folder, they
+  used to set the watcher interval in `config_watcher.ini` to 120 seconds.
+- Removed two unused HWiNFO modules left behind by earlier unzip upgrades.
+- Existing log files are not rewritten. Delete old `bot_log.log*` files if you
+  might share them.
+
 ## 5.16.0
 
 - **External heartbeat** (`[Heartbeat]`), for healthchecks.io or an Uptime

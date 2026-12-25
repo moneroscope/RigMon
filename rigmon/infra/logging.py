@@ -14,6 +14,8 @@ import logging.handlers
 import sys
 from pathlib import Path
 
+from rigmon.infra.redact import RedactingFormatter
+
 LOG_FORMAT = "%(asctime)s %(levelname)-8s %(name)s %(message)s"
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
@@ -35,8 +37,11 @@ def setup(
       missed", python-telegram-bot, asyncio. Those used to have no handler, so
       Python printed them to the console with no timestamp and they never
       reached bot_log.log.
+
+    Every line, from either tree, passes through ``RedactingFormatter``, so
+    wallets and tokens never reach the file or the console.
     """
-    formatter = logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT)
+    formatter = RedactingFormatter(LOG_FORMAT, datefmt=DATE_FORMAT)
     handlers: list[logging.Handler] = []
 
     if to_file:

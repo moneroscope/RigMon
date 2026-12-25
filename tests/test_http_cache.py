@@ -107,9 +107,8 @@ async def test_a_zero_ttl_bypasses_the_cache(monkeypatch):
 
 async def test_proxy_calls_share_the_cache(monkeypatch):
     """/live and the alarm job asking for the summary together: one request."""
-    from tests.test_proxy_api import make_settings
-
     from rigmon.services import proxy_api
+    from tests.test_proxy_api import make_settings
 
     calls = _install(
         monkeypatch,

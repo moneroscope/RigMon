@@ -1,4 +1,4 @@
-# RigMon 5.16.0
+# RigMon 5.16.1
 
 Telegram bot for monitoring and controlling a Monero mining rig: xmrig-proxy
 statistics, monerod node status, MoneroOcean payouts, miner up/down alerts,

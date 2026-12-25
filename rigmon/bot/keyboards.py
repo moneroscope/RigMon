@@ -184,7 +184,7 @@ def api_menu(*, currently_closed: bool) -> InlineKeyboardMarkup:
 
 def watch_key(name: str) -> str:
     """Short, stable, callback-safe identifier for a watched miner name."""
-    return hashlib.sha1(name.encode("utf-8")).hexdigest()[:10]
+    return hashlib.sha1(name.encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
 
 
 def watcher_menu(

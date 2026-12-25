@@ -12,6 +12,7 @@ import os
 import sys
 
 from rigmon.infra import logging as log_setup
+from rigmon.infra import redact
 from rigmon.settings import BASE_DIR, ConfigError, load
 
 LOG_FILENAME = "bot_log.log"
@@ -36,6 +37,9 @@ def main() -> int:
         logger.error("%s", exc)
         print(f"\nConfiguration problem:\n  {exc}\n", file=sys.stderr)
         return 2
+
+    # From here on, these exact values are masked in every log line.
+    redact.register(settings.private_values())
 
     # Imported after logging is configured so module-level loggers inherit it.
     from rigmon.bot import app

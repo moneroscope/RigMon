@@ -16,6 +16,7 @@ import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from rigmon.infra import ini
 
@@ -234,6 +235,17 @@ class Settings:
     @property
     def localhost_url(self) -> str:
         return "http://127.0.0.1"
+
+    def private_values(self) -> dict[str, str]:
+        """Values that must never appear in a log, by label."""
+        return {
+            "telegram-token": self.telegram_token,
+            "bearer-token": self.bearer_token,
+            "wallet": self.wallet,
+            "heartbeat-url": self.heartbeat_url,
+            "rig-host": urlsplit(self.node_url).hostname or "",
+            "telegram-id": str(self.telegram_id),
+        }
 
     def api_base(self, *, closed: bool) -> str:
         """Base URL for the xmrig-proxy API, depending on its bind address."""
@@ -457,10 +469,9 @@ def load() -> Settings:
     node_url = _require("APIConfig", "MainNodeURL").rstrip("/")
     if node_url.startswith("http://") and not node_url.startswith("http://127."):
         logger.warning(
-            "MainNodeURL uses plain HTTP (%s). The bearer token is sent in "
+            "MainNodeURL uses plain HTTP. The bearer token is sent in "
             "cleartext whenever the API is open. Use HTTPS or keep the API closed "
-            "and reach the rig over VPN.",
-            node_url,
+            "and reach the rig over VPN."
         )
 
     bootstrap_updater(environment)

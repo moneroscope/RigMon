@@ -21,6 +21,7 @@ from rigmon.bot import formatting, guards, keyboards, statestore
 from rigmon.bot.handlers import processes as proc_handlers
 from rigmon.bot.handlers import status as status_handlers
 from rigmon.bot.state import get_state
+from rigmon.infra.redact import scrub
 from rigmon.services import health, proxy_api, sensors, temperature
 
 logger = logging.getLogger(__name__)
@@ -30,19 +31,18 @@ MAX_LOG_LINES = 100
 # Read at most this much of the tail; log lines are short.
 LOG_TAIL_BYTES = 128 * 1024
 
-# Anything that looks like a credential is masked before the log reaches
-# Telegram. Nothing should log a secret, but a log dump is exactly the wrong
-# place to discover that something does.
+# The log is masked as it is written (infra/redact.py). It is masked again on
+# the way to Telegram, for lines written before 5.16.1, with two broader rules
+# that would garble ordinary messages in the file but are right for the chat.
 _REDACTIONS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\b\d{8,12}:[A-Za-z0-9_-]{30,}\b"), "<telegram-token>"),
     (re.compile(r"(?i)bearer\s+\S+"), "Bearer <redacted>"),
-    (re.compile(r"\b4[0-9AB][1-9A-HJ-NP-Za-km-z]{93}\b"), "<wallet>"),
     (re.compile(r"(?i)(token|password|secret)\s*[=:]\s*\S+"), r"\1=<redacted>"),
 )
 
 
 def redact(text: str) -> str:
     """Mask anything credential-shaped in text bound for the chat."""
+    text = scrub(text)
     for pattern, replacement in _REDACTIONS:
         text = pattern.sub(replacement, text)
     return text

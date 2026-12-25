@@ -61,18 +61,18 @@ def test_handler_modules_all_import():
     import rigmon.bot.handlers.admin  # noqa: F401
     import rigmon.bot.handlers.alerts  # noqa: F401
     import rigmon.bot.handlers.diagnostics  # noqa: F401
+    import rigmon.bot.handlers.heartbeat  # noqa: F401
+    import rigmon.bot.handlers.home  # noqa: F401
     import rigmon.bot.handlers.intervals  # noqa: F401
+    import rigmon.bot.handlers.live  # noqa: F401
+    import rigmon.bot.handlers.payouts  # noqa: F401
     import rigmon.bot.handlers.processes  # noqa: F401
     import rigmon.bot.handlers.settings  # noqa: F401
     import rigmon.bot.handlers.stats  # noqa: F401
     import rigmon.bot.handlers.status  # noqa: F401
-    import rigmon.bot.handlers.heartbeat  # noqa: F401
-    import rigmon.bot.handlers.home  # noqa: F401
-    import rigmon.bot.handlers.live  # noqa: F401
-    import rigmon.bot.handlers.payouts  # noqa: F401
     import rigmon.bot.handlers.supervisor  # noqa: F401
-    import rigmon.bot.handlers.views  # noqa: F401
     import rigmon.bot.handlers.updater  # noqa: F401
+    import rigmon.bot.handlers.views  # noqa: F401
     import rigmon.bot.handlers.watcher  # noqa: F401
 
 
