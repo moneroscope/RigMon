@@ -35,6 +35,7 @@ from rigmon.bot.handlers import home as home_handlers
 from rigmon.bot.handlers import intervals as interval_handlers
 from rigmon.bot.handlers import live as live_handlers
 from rigmon.bot.handlers import payouts as payout_handlers
+from rigmon.bot.handlers import poolguard as poolguard_handlers
 from rigmon.bot.handlers import processes as proc_handlers
 from rigmon.bot.handlers import settings as settings_handlers
 from rigmon.bot.handlers import supervisor as supervisor_handlers
@@ -140,6 +141,7 @@ def build(settings: Settings) -> Application:
         (keyboards.NS_VIEW, view_handlers.on_view_callback),
         (keyboards.NS_LIVE, live_handlers.on_live_callback),
         (keyboards.NS_HOME, home_handlers.on_home_callback),
+        (keyboards.NS_POOL, poolguard_handlers.on_pool_callback),
     ]
     for namespace, callback in callbacks:
         application.add_handler(CallbackQueryHandler(callback, pattern=rf"^{namespace}:"))
@@ -172,6 +174,7 @@ def build(settings: Settings) -> Application:
     payout_handlers.schedule(application)
     live_handlers.schedule(application)
     heartbeat_handlers.schedule(application)
+    poolguard_handlers.schedule(application)
     return application
 
 

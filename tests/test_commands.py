@@ -183,6 +183,7 @@ def test_every_callback_namespace_has_a_registered_handler():
         keyboards.NS_VIEW,
         keyboards.NS_LIVE,
         keyboards.NS_HOME,
+        keyboards.NS_POOL,
     }
     markups = [
         keyboards.refresh_button("miners"),

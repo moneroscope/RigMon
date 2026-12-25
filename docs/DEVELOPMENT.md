@@ -29,7 +29,7 @@ enforces the layering, the version and the module list in the README.
 
 - `config.ini`, `config_watcher.ini`, `config_updater_*.ini`: tokens, wallet,
   Telegram ID, rig names. Document new settings in the `.example` files.
-- `rigmon_state.json`, `bot_log.log*`: runtime data.
+- `rigmon_state.json`, `pool_baseline.json`, `bot_log.log*`: runtime data.
 - `sensors/`: third-party binaries, installed separately.
 
 Tests and docs use made-up values: `rig-a`, `rig.example`, `1.2.3.4`.

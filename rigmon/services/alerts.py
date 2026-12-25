@@ -105,12 +105,25 @@ class AlertState:
         )
 
 
+# What an alert means for the problem named by its key.
+PROBLEM = "problem"  # new, or worse than before: worth a sound
+EASED = "eased"  # still open, but milder
+RESOLVED = "resolved"
+
+KEY_CPU = "cpu"
+KEY_VRM = "vrm"
+KEY_SENSOR = "cpu-sensor"
+KEY_PROXY = "proxy"
+
+
 @dataclass(frozen=True, slots=True)
 class Alert:
-    """One message to send, plus whether it should trigger a shutdown."""
+    """One message, the problem it belongs to, and whether to shut down."""
 
     text: str
     trigger_shutdown: bool = False
+    key: str = ""
+    phase: str = PROBLEM
 
 
 def evaluate_temperature(
@@ -130,7 +143,8 @@ def evaluate_temperature(
             alerts.append(
                 Alert(
                     f"{constants.ORANGE_CIRCLE} <b>CPU temperature unavailable</b>\n"
-                    f"The sensor stopped responding. Run /sensors to check."
+                    f"The sensor stopped responding. Run /sensors to check.",
+                    key=KEY_SENSOR,
                 )
             )
         return alerts
@@ -138,7 +152,11 @@ def evaluate_temperature(
     if state.sensor_missing_reported:
         state.sensor_missing_reported = False
         alerts.append(
-            Alert(f"{constants.GREEN_CIRCLE} CPU temperature readings have resumed.")
+            Alert(
+                f"{constants.GREEN_CIRCLE} CPU temperature readings have resumed.",
+                key=KEY_SENSOR,
+                phase=RESOLVED,
+            )
         )
 
     state.peak_temp_c = celsius if state.peak_temp_c is None else max(state.peak_temp_c, celsius)
@@ -181,14 +199,16 @@ def evaluate_temperature(
             if shutdown
             else "\n\nNo automatic action configured. Use /power if needed."
         )
-        alerts.append(Alert(message, trigger_shutdown=shutdown))
+        alerts.append(Alert(message, trigger_shutdown=shutdown, key=KEY_CPU))
     elif new_level is TempLevel.WARNING:
         direction = "rising" if previous is TempLevel.NORMAL else "falling"
         alerts.append(
             Alert(
                 f"{constants.ORANGE_CIRCLE} <b>CPU {direction}: {celsius} "
                 f"{constants.CELSIUS}</b>\nWarning threshold: {config.temp_warn_c} "
-                f"{constants.CELSIUS}"
+                f"{constants.CELSIUS}",
+                key=KEY_CPU,
+                phase=PROBLEM if previous is TempLevel.NORMAL else EASED,
             )
         )
     else:
@@ -196,7 +216,9 @@ def evaluate_temperature(
             Alert(
                 f"{constants.GREEN_CIRCLE} <b>CPU back to normal: {celsius} "
                 f"{constants.CELSIUS}</b>\nCleared below {config.temp_clear_c} "
-                f"{constants.CELSIUS}"
+                f"{constants.CELSIUS}",
+                key=KEY_CPU,
+                phase=RESOLVED,
             )
         )
 
@@ -246,7 +268,8 @@ def evaluate_vrm(
                 f"{constants.RED_CIRCLE} <b>VRM CRITICAL: {celsius} "
                 f"{constants.CELSIUS}</b>\nThreshold: {config.vrm_critical_c} "
                 f"{constants.CELSIUS}\n\nCheck airflow over the VRM heatsink. "
-                f"Sustained heat here degrades the power stages."
+                f"Sustained heat here degrades the power stages.",
+                key=KEY_VRM,
             )
         ]
     if new_level is TempLevel.WARNING:
@@ -255,14 +278,18 @@ def evaluate_vrm(
             Alert(
                 f"{constants.ORANGE_CIRCLE} <b>VRM {direction}: {celsius} "
                 f"{constants.CELSIUS}</b>\nWarning threshold: {config.vrm_warn_c} "
-                f"{constants.CELSIUS}"
+                f"{constants.CELSIUS}",
+                key=KEY_VRM,
+                phase=PROBLEM if previous is TempLevel.NORMAL else EASED,
             )
         ]
     return [
         Alert(
             f"{constants.GREEN_CIRCLE} <b>VRM back to normal: {celsius} "
             f"{constants.CELSIUS}</b>\nCleared below {config.vrm_clear_c} "
-            f"{constants.CELSIUS}"
+            f"{constants.CELSIUS}",
+            key=KEY_VRM,
+            phase=RESOLVED,
         )
     ]
 
@@ -280,11 +307,12 @@ def evaluate_proxy(
             failures = state.consecutive_proxy_failures
             state.consecutive_proxy_failures = 0
             state.proxy_reported_down = False
-            span = _about(failures * config.check_interval_secs)
             return [
                 Alert(
                     f"{constants.GREEN_CIRCLE} <b>xmrig-proxy is back</b>\n"
-                    f"It was unreachable for {span} ({failures} checks)."
+                    f"It missed {failures} checks in a row.",
+                    key=KEY_PROXY,
+                    phase=RESOLVED,
                 )
             ]
         state.consecutive_proxy_failures = 0
@@ -302,7 +330,8 @@ def evaluate_proxy(
             Alert(
                 f"{constants.RED_CIRCLE} <b>xmrig-proxy is unreachable</b>\n"
                 f"Not answering for {span} ({failures} checks in a row).\n"
-                f"Mining is probably stopped. Check /proc."
+                f"Mining is probably stopped. Check /proc.",
+                key=KEY_PROXY,
             )
         ]
     return []

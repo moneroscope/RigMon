@@ -62,6 +62,15 @@ quiet window after them; see Concurrency.
 by shape and by the exact values from the config. New secrets go into
 `Settings.private_values()`.
 
+**`bot/incidents.py`** remembers which message reported each open problem, so
+easing and recovery edit it instead of sending another. Problems go through
+`raise_alert`, which rings; `ease` and `resolve` never do. Other routine news
+uses `guards.notify(..., silent=True)`.
+
+**`services/poolguard.py`** compares xmrig-proxy's pools with the approved ones
+in `pool_baseline.json`. That file is separate from the state file because state
+expires after six hours and an approval must not.
+
 **`services/heartbeat.py`** decides what to tell an outside monitor: alive, just
 started, or not mining. It is how a dead rig gets noticed at all.
 

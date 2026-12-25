@@ -14,7 +14,7 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from rigmon import constants
-from rigmon.bot import formatting, guards, jobs, maintenance, statestore
+from rigmon.bot import formatting, guards, incidents, jobs, maintenance, statestore
 from rigmon.bot.state import STATE_KEY, get_state
 from rigmon.bot.statestore import ALERT_STATE_KEY, save_state
 from rigmon.services import alerts, processes, proxy_api, sensors, temperature
@@ -58,7 +58,7 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
             raised += alerts.evaluate_proxy(state, summary is not None, config)
 
         for alert in raised:
-            await guards.notify(context.bot, chat_id, alert.text)
+            await _announce(context, chat_id, alert)
             if alert.trigger_shutdown:
                 await _critical_shutdown(context, chat_id)
 
@@ -67,6 +67,16 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
         save_state(context.bot_data)
     except Exception:
         logger.exception("[alerts] tick failed; the job continues")
+
+
+async def _announce(context, chat_id: int, alert: alerts.Alert) -> None:
+    """Problems ring; easing and recovery quietly update the same message."""
+    if alert.phase == alerts.RESOLVED:
+        await incidents.resolve(context, chat_id, alert.key, alert.text)
+    elif alert.phase == alerts.EASED:
+        await incidents.ease(context, chat_id, alert.key, alert.text)
+    else:
+        await incidents.raise_alert(context, chat_id, alert.key, alert.text)
 
 
 async def _critical_shutdown(context: ContextTypes.DEFAULT_TYPE, chat_id: int) -> None:

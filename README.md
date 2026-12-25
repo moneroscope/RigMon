@@ -124,6 +124,11 @@ are alerted when the rig goes silent (power cut, hang, no internet, bot
 stopped) or stops mining. The bot cannot report its own death; this can.
 See docs/CONFIGURATION.md.
 
+**Wallet guard.** The bot remembers which wallet and pool xmrig-proxy mines to
+and alerts you if either changes, because a hijacked proxy otherwise looks
+perfectly healthy. If the change was yours, press **I made this change**.
+Turn it off with `[WalletGuard] Enabled = False`.
+
 When MoneroOcean pays you, the bot sends a message with the amount in XMR and
 EUR. Turn it off with `[MoneroOcean] PayoutAlerts = False`.
 
@@ -146,6 +151,10 @@ confirmation, then wait 30 seconds before acting.
 
 ## Alarms
 
+A sound means a problem. When the problem ends, the alert itself changes to the
+outcome, such as *"rig-a recovered, 4 min · 03:12–03:16"*, without a sound or a
+second message. Payouts and other routine news arrive silently too.
+
 Two run on a timer, configured under `[Alerts]`:
 
 **Temperature** uses hysteresis — it fires above `TempWarnCelsius` and only
@@ -155,7 +164,7 @@ recovery every polling interval when the CPU sits on the line. Above
 default; a misreporting sensor should not cost you a night of uptime.
 
 **Proxy availability** alerts after `ProxyDownAfterChecks` consecutive failures
-and once more on recovery. The watcher holds its state when the API is
+and updates that alert on recovery. The watcher holds its state when the API is
 unreachable, which stops the false DOWN storm the old version produced during a
 network blip — this is what tells you the proxy is genuinely dead.
 
@@ -370,7 +379,7 @@ rigmon/
   services/            proxy_api, moneroocean, price, earnings,
                        updater, processes, sensors, temperature,
                        health, alerts, supervisor, forecast, payouts,
-                       heartbeat
+                       heartbeat, poolguard
   bot/
     app.py             handler wiring and the command table
     guards.py          authorisation, message delivery, splitting
@@ -379,11 +388,12 @@ rigmon/
     maintenance.py     the lock and quiet window around disruptive actions
     jobs.py            settings shared by every scheduled job
     state.py           shared runtime state
+    incidents.py       open problems and the message that reported each
     statestore.py      loading and saving state across restarts
     handlers/          status, stats, admin, processes, updater,
                        watcher, alerts, settings, intervals,
                        diagnostics, supervisor, home, live, views, payouts,
-                       heartbeat
+                       heartbeat, poolguard
 tests/                 no network, hardware or config needed
 tools/                 build_release.ps1
 ```

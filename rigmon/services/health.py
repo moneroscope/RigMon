@@ -272,6 +272,18 @@ def check_heartbeat(
     return Check("Heartbeat", Status.OK, f"last ping {when}", SECTION_SYSTEM)
 
 
+def check_pool_guard(*, enabled: bool, changed: bool | None) -> Check:
+    """Is xmrig-proxy still mining to the approved wallet?"""
+    name = "Wallet guard"
+    if not enabled:
+        return Check(name, Status.UNKNOWN, "off", SECTION_SECURITY, informational=True)
+    if changed is None:
+        return Check(name, Status.UNKNOWN, "not checked yet", SECTION_SECURITY, informational=True)
+    if changed:
+        return Check(name, Status.CRITICAL, "wallet or pool changed, not approved", SECTION_SECURITY)
+    return Check(name, Status.OK, "wallet and pool unchanged", SECTION_SECURITY)
+
+
 def check_api_exposure(api_closed: bool, node_url: str) -> Check:
     """Flag the combination that leaks the bearer token.
 

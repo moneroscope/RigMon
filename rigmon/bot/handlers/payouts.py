@@ -55,7 +55,10 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
         )
         eur = await price.get_monero_price_eur()
         await guards.notify(
-            context.bot, settings.telegram_id, formatting.payout_message(payout, eur)
+            context.bot,
+            settings.telegram_id,
+            formatting.payout_message(payout, eur),
+            silent=True,
         )
     except Exception:
         logger.exception("[payouts] tick failed; the job continues")

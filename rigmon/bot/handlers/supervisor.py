@@ -22,7 +22,7 @@ import time
 from telegram.ext import ContextTypes
 
 from rigmon import constants
-from rigmon.bot import formatting, guards, jobs, maintenance, statestore
+from rigmon.bot import formatting, guards, incidents, jobs, maintenance, statestore
 from rigmon.bot.state import STATE_KEY
 from rigmon.services import alerts, processes, supervisor
 
@@ -71,9 +71,10 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
                 if not await _restart(context, settings, decision, chat_id):
                     state.refund(decision.name, now, config.missing_checks)
             elif decision.kind == supervisor.GAVE_UP:
-                await guards.notify(
-                    context.bot,
+                await incidents.raise_alert(
+                    context,
                     chat_id,
+                    f"process:{decision.name}",
                     f"{constants.RED_CIRCLE} <b>{formatting.esc(decision.name)}</b> keeps "
                     f"stopping. Restarted {decision.count} times in the last "
                     f"{config.window_secs // 60} minutes, so auto-restart has given up "
@@ -81,9 +82,10 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
                     f"/proc. Auto-restart resumes once it is running again.",
                 )
             elif decision.kind == supervisor.RECOVERED:
-                await guards.notify(
-                    context.bot,
+                await incidents.resolve(
+                    context,
                     chat_id,
+                    f"process:{decision.name}",
                     f"{constants.GREEN_CIRCLE} <b>{formatting.esc(decision.name)}</b> is "
                     f"running again. Auto-restart is back on for it.",
                 )
@@ -120,6 +122,7 @@ async def _restart(context, settings, decision: supervisor.Decision, chat_id: in
             chat_id,
             f"{constants.ORANGE_CIRCLE} <b>{formatting.esc(name)}</b> had stopped and "
             f"was restarted automatically ({budget}).",
+            silent=True,
         )
     else:
         logger.error("[supervisor] could not restart %s", name)

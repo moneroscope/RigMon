@@ -3,6 +3,25 @@
 Versions are `MAJOR.MINOR.PATCH`. 5.x is the rewrite of the 4.3.6 bot; see
 `docs/MIGRATION.md`.
 
+## 5.17.0
+
+- **Alerts update themselves.** When a problem ends, its own message changes
+  to the outcome, with how long it lasted and from when to when, instead of a
+  second message arriving. Covers miners, xmrig-proxy, CPU and VRM
+  temperature, the CPU sensor, and auto-restart giving up. If a warning turns
+  critical, a new alert is sent and the older one points to it. If you deleted
+  the message, the outcome arrives as a new silent one. Survives a restart.
+- **A sound now means a problem.** Recoveries, payouts, a miner seen for the
+  first time and a successful automatic restart arrive silently.
+- **Wallet guard** (`[WalletGuard]`, on by default). Alerts when the wallet,
+  pool address, pool order or enabled pools in xmrig-proxy change. The first
+  check records what is in use and shows it to you. A change alerts again
+  every 6 hours until you undo it or press **I made this change**. `/health`
+  shows the guard under Security. It does not check the config of xmrig on
+  each miner.
+- New runtime file `pool_baseline.json`, holding the approved pools. It
+  contains your wallet address, so it is ignored by git.
+
 ## 5.16.1
 
 - Fix: private values no longer reach `bot_log.log`. A failed MoneroOcean

@@ -147,6 +147,22 @@ Setting up healthchecks.io (free): create a check, set **Period** to your
 minutes), connect Telegram or email under **Integrations**, and paste the
 check's ping URL into `Url`.
 
+### `[WalletGuard]`
+
+Alerts when xmrig-proxy starts mining to a different wallet or pool. The first
+check records the pools in use in `pool_baseline.json` and sends them to you;
+check they are yours. It compares the pool address, user, order and which pools
+are enabled. It ignores the password, and it cannot see the config of xmrig on
+each miner.
+
+| Key | Required | Notes |
+|---|---|---|
+| `Enabled` | no (True) | `False` turns the guard off. |
+| `CheckIntervalSecs` | no (60) | Seconds between checks, at least 30. |
+
+To start again from the current pools, stop the bot, delete
+`pool_baseline.json` and start it.
+
 ### Edits from Telegram keep your comments
 
 `/interval`, `/watcher`, `/watch` and `/unwatch` write to the config files.

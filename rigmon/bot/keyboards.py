@@ -30,6 +30,7 @@ NS_DEBUG = "dbg"
 NS_VIEW = "view"
 NS_LIVE = "live"
 NS_HOME = "home"
+NS_POOL = "pool"
 
 CANCEL = "cancel"
 
@@ -180,6 +181,16 @@ def api_menu(*, currently_closed: bool) -> InlineKeyboardMarkup:
             f"Close API {constants.RED_CIRCLE}", callback_data=f"{NS_API}:close"
         )
     return InlineKeyboardMarkup([[action], _cancel_row(NS_API)])
+
+
+def pool_approve(fingerprint: str) -> InlineKeyboardMarkup:
+    """Under a wallet alert. Carries which change is being approved, so an old
+    button cannot approve a newer one."""
+    return InlineKeyboardMarkup(
+        [[InlineKeyboardButton(
+            "I made this change", callback_data=f"{NS_POOL}:approve:{fingerprint}"
+        )]]
+    )
 
 
 def watch_key(name: str) -> str:

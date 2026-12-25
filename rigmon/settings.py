@@ -231,6 +231,9 @@ class Settings:
     heartbeat_url: str = ""
     heartbeat_interval_secs: int = 120
     heartbeat_report_mining: bool = True
+    # Alert when xmrig-proxy's wallet or pool differs from the approved one.
+    pool_guard: bool = True
+    pool_guard_check_secs: int = 60
 
     @property
     def localhost_url(self) -> str:
@@ -548,6 +551,10 @@ def load() -> Settings:
         ),
         heartbeat_report_mining=ini.read_bool(
             MAIN_CONFIG, "Heartbeat", "ReportMining", True
+        ),
+        pool_guard=ini.read_bool(MAIN_CONFIG, "WalletGuard", "Enabled", True),
+        pool_guard_check_secs=max(
+            30, ini.read_int(MAIN_CONFIG, "WalletGuard", "CheckIntervalSecs", 60)
         ),
     )
 

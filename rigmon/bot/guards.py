@@ -88,7 +88,14 @@ def _retry_after_secs(exc: RetryAfter) -> float:
 
 
 async def _deliver(
-    bot, chat_id: int, text: str, label: str, reply_markup=None
+    bot,
+    chat_id: int,
+    text: str,
+    label: str,
+    reply_markup=None,
+    *,
+    silent: bool = False,
+    sent: list | None = None,
 ) -> bool:
     """Send one chunk, retrying transient errors. Returns False if it never sent.
 
@@ -96,16 +103,22 @@ async def _deliver(
     guessing. Network blips get a fixed short delay. Anything else — a bad
     parse, a blocked chat, a bad chat ID — will not improve with retries and is
     logged once.
+
+    ``silent`` delivers without sound. The sent message is appended to
+    ``sent`` for callers that need its id.
     """
     for attempt in range(1, MAX_SEND_ATTEMPTS + 1):
         try:
-            await bot.send_message(
+            message = await bot.send_message(
                 chat_id=chat_id,
                 text=text,
                 parse_mode="HTML",
                 link_preview_options=NO_PREVIEW,
                 reply_markup=reply_markup,
+                disable_notification=silent,
             )
+            if sent is not None:
+                sent.append(message)
             return True
         except RetryAfter as exc:
             wait = min(_retry_after_secs(exc) + 0.5, MAX_RETRY_AFTER_SECS)
@@ -392,11 +405,23 @@ async def clear_keyboard(query) -> None:
         logger.warning("[clear_keyboard] %s", exc)
 
 
-async def notify(bot, chat_id: int, message: str) -> None:
-    """Send an unsolicited message (used by the watcher job)."""
-    for chunk in _as_chunks(message):
-        if not await _deliver(bot, chat_id, chunk, "notify"):
-            return
+async def notify(
+    bot, chat_id: int, message: str, *, silent: bool = False, reply_markup=None
+) -> int | None:
+    """Send an unsolicited message. Returns the id of the last part, or None.
+
+    ``silent`` is for good news and routine events: the message arrives
+    without a sound, so that a sound always means something needs you.
+    """
+    sent: list = []
+    chunks = _as_chunks(message)
+    for index, chunk in enumerate(chunks):
+        markup = reply_markup if index == len(chunks) - 1 else None
+        if not await _deliver(
+            bot, chat_id, chunk, "notify", reply_markup=markup, silent=silent, sent=sent
+        ):
+            return None
+    return getattr(sent[-1], "message_id", None) if sent else None
 
 
 # Conditions that persist and are retried automatically by PTB's polling loop.

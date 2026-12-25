@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 
+from rigmon.bot import incidents
 from rigmon.bot.state import STATE_KEY
 from rigmon.infra import persistence
 from rigmon.services.alerts import AlertState
@@ -32,6 +33,7 @@ def _fresh(bot_data: dict) -> None:
     bot_data[ALERT_STATE_KEY] = AlertState()
     bot_data[SUPERVISOR_STATE_KEY] = SupervisorState()
     bot_data[PAYOUT_STATE_KEY] = PayoutState()
+    bot_data[incidents.INCIDENTS_KEY] = incidents.Incidents()
 
 
 def restore_state(bot_data: dict) -> None:
@@ -53,6 +55,7 @@ def restore_state(bot_data: dict) -> None:
     bot_data[ALERT_STATE_KEY] = alert
     bot_data[SUPERVISOR_STATE_KEY] = supervisor
     bot_data[PAYOUT_STATE_KEY] = PayoutState.from_dict(saved.get("payouts"))
+    bot_data[incidents.INCIDENTS_KEY] = incidents.Incidents.from_dict(saved.get("incidents"))
 
     if watch.online_since:
         logger.info(
@@ -86,6 +89,7 @@ def save_state(bot_data: dict) -> bool:
         "alert": alert.to_dict() if alert is not None else {},
         "supervisor": supervisor.to_dict() if supervisor is not None else {},
         "payouts": payouts.to_dict() if payouts is not None else {},
+        "incidents": incidents.get(bot_data).to_dict(),
     }
     return persistence.save(home, payload)
 

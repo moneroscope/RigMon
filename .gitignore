@@ -3,6 +3,7 @@
 config.ini
 config_watcher.ini
 rigmon_state.json
+pool_baseline.json
 sensors/
 config_updater_prod.ini
 config_updater_dev.ini

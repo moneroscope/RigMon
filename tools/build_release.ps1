@@ -51,7 +51,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 $names = @($archive.Entries | ForEach-Object { $_.FullName })
 $archive.Dispose()
-$private = '(^|/)(config|config_watcher|config_updater_(prod|dev))\.ini$|rigmon_state\.json$|\.log|\.lnk$|/sensors/|/\.venv'
+$private = '(^|/)(config|config_watcher|config_updater_(prod|dev))\.ini$|(rigmon_state|pool_baseline)\.json$|\.log|\.lnk$|/sensors/|/\.venv'
 $leaks = @($names | Where-Object { $_ -match $private })
 if ($leaks) {
     Remove-Item $zip

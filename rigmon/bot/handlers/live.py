@@ -139,7 +139,7 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
             logger.warning("[live] the live message is gone; live status turned off")
             _forget()
             await guards.unpin(context.bot, *where)
-            await guards.notify(context.bot, where[0], GONE_TEXT)
+            await guards.notify(context.bot, where[0], GONE_TEXT, silent=True)
     except Exception:
         logger.exception("[live] tick failed; the job continues")
 

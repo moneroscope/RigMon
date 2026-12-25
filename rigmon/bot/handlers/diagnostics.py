@@ -87,6 +87,12 @@ async def health_content(context: ContextTypes.DEFAULT_TYPE) -> str:
     report.checks.append(
         health.check_api_exposure(state.api_closed, settings.node_url)
     )
+    guard = context.bot_data.get("poolguard_state")
+    report.checks.append(
+        health.check_pool_guard(
+            enabled=settings.pool_guard, changed=guard.changed if guard else None
+        )
+    )
     beat = context.bot_data.get("heartbeat_state")
     report.checks.append(
         health.check_heartbeat(

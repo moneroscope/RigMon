@@ -40,7 +40,7 @@ from telegram.ext import ContextTypes
 
 from rigmon import constants
 from rigmon import settings as settings_module
-from rigmon.bot import formatting, guards, jobs, keyboards, maintenance
+from rigmon.bot import formatting, guards, incidents, jobs, keyboards, maintenance
 from rigmon.bot.state import STATE_KEY
 from rigmon.bot.statestore import WATCH_STATE_KEY, save_state
 from rigmon.infra import ini
@@ -227,6 +227,13 @@ def diff(
     return came_up, went_down
 
 
+INCIDENT_PREFIX = "miner:"
+
+
+def _incident_key(name: str) -> str:
+    return f"{INCIDENT_PREFIX}{name}"
+
+
 # --- The recurring job ------------------------------------------------------
 
 async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -263,18 +270,27 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
         )
 
         chat_id = rig_state.settings.telegram_id
+        open_incidents = incidents.get(context.bot_data).open
         for name in came_up:
-            await guards.notify(
-                context.bot,
-                chat_id,
-                f"{constants.GREEN_CIRCLE} <b>{formatting.esc(name)}</b> UP",
-            )
+            label = f"{constants.GREEN_CIRCLE} <b>{formatting.esc(name)}</b>"
+            if _incident_key(name) in open_incidents:
+                await incidents.resolve(
+                    context, chat_id, _incident_key(name), f"{label} recovered"
+                )
+            else:
+                # Seen for the first time: news, not the end of a problem.
+                await guards.notify(context.bot, chat_id, f"{label} UP", silent=True)
+        # A miner is only reported after several missed checks, so the outage
+        # began that much earlier.
+        since = time.time() - (down_after_checks() - 1) * check_interval_secs()
         for name, elapsed in went_down:
-            await guards.notify(
-                context.bot,
+            await incidents.raise_alert(
+                context,
                 chat_id,
+                _incident_key(name),
                 f"{constants.RED_CIRCLE} <b>{formatting.esc(name)}</b> DOWN\n"
                 f"<b>Was mining for:</b> {formatting.short_duration(elapsed)}",
+                since=since,
             )
 
         # Persist only when something changed, to avoid rewriting the file
@@ -357,6 +373,7 @@ async def on_watcher_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
         # Reset tracking so re-enabling does not fire DOWN for miners that
         # stopped while monitoring was off.
         context.bot_data[WATCH_STATE_KEY] = WatchState()
+        incidents.discard_group(context.bot_data, INCIDENT_PREFIX)
         save_state(context.bot_data)
         await _refresh(query, context)
         return
@@ -388,6 +405,7 @@ async def on_watcher_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
             )
             return
         remove_watched(name)
+        incidents.discard(context.bot_data, _incident_key(name))
         state: WatchState | None = context.bot_data.get(WATCH_STATE_KEY)
         if state:
             state.online_since.pop(name, None)
@@ -467,6 +485,7 @@ async def watch_remove(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     name = " ".join(context.args).strip()
     removed = remove_watched(name)
     if removed:
+        incidents.discard(context.bot_data, _incident_key(name))
         state: WatchState | None = context.bot_data.get(WATCH_STATE_KEY)
         if state:
             state.online_since.pop(name, None)

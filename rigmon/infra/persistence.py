@@ -50,12 +50,16 @@ def save(home: Path, payload: dict[str, Any]) -> bool:
     Persistence failing must never take the bot down, so this swallows errors
     rather than propagating them into a job tick.
     """
-    target = state_path(home)
     document = {
         "schema": SCHEMA_VERSION,
         "saved_at": time.time(),
         "data": payload,
     }
+    return write_json(state_path(home), document)
+
+
+def write_json(target: Path, document: Any) -> bool:
+    """Write one JSON file atomically. Logs and returns False on failure."""
     try:
         tmp = target.with_suffix(".json.tmp")
         with open(tmp, "w", encoding="utf-8") as handle:
@@ -63,8 +67,19 @@ def save(home: Path, payload: dict[str, Any]) -> bool:
         os.replace(tmp, target)
         return True
     except (OSError, TypeError, ValueError) as exc:
-        logger.error("Could not save state to %s: %s", target, exc)
+        logger.error("Could not save %s: %s", target, exc)
         return False
+
+
+def read_json(source: Path) -> Any | None:
+    """Read one JSON file. None if it is absent or unreadable."""
+    try:
+        return json.loads(source.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        logger.warning("Could not read %s: %s", source, exc)
+        return None
 
 
 def load(home: Path) -> dict[str, Any]:

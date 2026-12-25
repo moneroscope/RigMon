@@ -135,3 +135,10 @@ IntervalSecs = 120
 ; carries a one-line status: rigs mining, rigs down, hashrate.
 ; False: only 'the bot is alive'.
 ReportMining = True
+
+[WalletGuard]
+; Alerts when the wallet or pool that xmrig-proxy mines to changes. The first
+; check records the current ones and shows them to you; check they are yours.
+; Does not see the config of xmrig on each miner.
+Enabled = True
+CheckIntervalSecs = 60
