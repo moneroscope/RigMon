@@ -1,6 +1,11 @@
-# Batch files need Windows line endings: cmd.exe can miss labels in LF files.
-* text=auto
+# Batch and PowerShell files need Windows line endings: cmd.exe can miss
+# labels in LF files. The .example files are meant for Notepad.
+* text=auto eol=lf
 *.bat text eol=crlf
 *.ps1 text eol=crlf
-*.py text eol=lf
-*.md text eol=lf
+*.example text eol=crlf
+
+# For working on the project, not for running it: left out of release zips.
+.github/ export-ignore
+tools/ export-ignore
+.gitattributes export-ignore

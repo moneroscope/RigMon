@@ -15,6 +15,10 @@ Versions are `MAJOR.MINOR.PATCH`. 5.x is the rewrite of the 4.3.6 bot; see
 - The tests no longer touch real config files. Run from the bot folder, they
   used to set the watcher interval in `config_watcher.ini` to 120 seconds.
 - Removed two unused HWiNFO modules left behind by earlier unzip upgrades.
+- Releases are built from the tagged commit by `tools\build_release.ps1`, which
+  refuses to run with uncommitted changes or failing tests. The version lives in
+  `rigmon/version.py` only. New `docs/DEVELOPMENT.md`; layering, version and docs
+  are checked by tests.
 - Existing log files are not rewritten. Delete old `bot_log.log*` files if you
   might share them.
 

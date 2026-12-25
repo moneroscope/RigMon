@@ -19,7 +19,6 @@ import shutil
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from rigmon import version
 from rigmon.bot import formatting, guards, keyboards
 from rigmon.bot.state import get_state
 from rigmon.services import price, proxy_api, temperature
@@ -53,11 +52,6 @@ async def _system_metrics(disk_root: str = "C:") -> tuple[float | None, float | 
         return uptime, free
 
     return await asyncio.to_thread(collect)
-
-
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Show the command list."""
-    await guards.send(update, context, formatting.help_text(version.__version__))
 
 
 # Refreshable miner views: name -> (show_active, show_offline). The name is

@@ -1,4 +1,4 @@
-# RigMon 5.16.1
+# RigMon
 
 Telegram bot for monitoring and controlling a Monero mining rig: xmrig-proxy
 statistics, monerod node status, MoneroOcean payouts, miner up/down alerts,
@@ -14,20 +14,21 @@ must be revoked.**
 |---|---|
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every setting, and troubleshooting |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it is put together, and where to add things |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Testing, releasing, and updating the rig |
 | [docs/MIGRATION.md](docs/MIGRATION.md) | Upgrading from the 4.3.6 bot |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 
 ## Requirements
 
 - Windows (the process control, sensor and uptime code is Windows-specific)
-- Python 3.10 or newer — tested on 3.12
+- Python 3.10 or newer — tested on 3.14
 - xmrig-proxy with its HTTP API enabled and a bearer token set
 
 ## Install
 
 1. Install Python 3.10 or newer from python.org, ticking **Add python.exe to
    PATH**.
-2. Unzip RigMon into a folder, for example `C:\XMR\rigmon`.
+2. Unzip a release into a folder, for example `C:\XMR\rigmon`.
 3. Copy `config.ini.example` to `config.ini` and fill it in.
 4. Run `runTgBot.bat`, elevated.
 
@@ -35,7 +36,7 @@ There is no separate setup step. On first run, `runTgBot.bat` (through
 `setup_venv.bat`) creates `.venv` and installs the requirements, which takes a
 minute. After that:
 
-- **A new release:** unzip it over the folder and start it as usual. If
+- **A new release:** unzip it over the folder, or `git pull`, and start it. If
   `requirements.txt` changed, the new requirements are installed on the next
   start; otherwise nothing extra happens.
 - **A `.venv` copied from another PC,** or broken by reinstalling Python: it
@@ -53,7 +54,7 @@ starts **disabled**; turn it on with `/watcher`.
 
 Everything lives in `config.ini`, and every secret can be overridden by an
 environment variable — the safer option, since an env var cannot be
-accidentally included in a zip. Full reference in
+accidentally copied along with the folder. Full reference in
 [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 | Variable | Overrides |
@@ -320,12 +321,14 @@ often the DLLs are blocked by Windows, or only some of them were copied.
 
 ## Development
 
-```bash
-pip install -r requirements-dev.txt
-pytest          # no network or Windows needed
-ruff check .
-pip-audit
+```bat
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
 ```
+
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the whole path, from a
+change to a release on the rig.
 
 Four tiers. **Unit** tests exercise pure logic — functions that do no I/O, fed
 known inputs. Parsing a recorded xmrig-proxy payload, the temperature state machine's
@@ -362,19 +365,25 @@ rigmon/
   constants.py         endpoints, symbols, thresholds
   version.py
   domain/models.py     typed parsing of proxy payloads
-  infra/               ini, http, logging, persistence
+  infra/               ini, http, logging, persistence, redact (masking in
+                       logs), aio (event-loop errors)
   services/            proxy_api, moneroocean, price, earnings,
                        updater, processes, sensors, temperature,
-                       health, alerts, supervisor
+                       health, alerts, supervisor, forecast, payouts,
+                       heartbeat
   bot/
     app.py             handler wiring and the command table
     guards.py          authorisation, message delivery, splitting
     formatting.py      all HTML construction
     keyboards.py       inline keyboards
     maintenance.py     the lock and quiet window around disruptive actions
+    jobs.py            settings shared by every scheduled job
     state.py           shared runtime state
     statestore.py      loading and saving state across restarts
     handlers/          status, stats, admin, processes, updater,
                        watcher, alerts, settings, intervals,
-                       diagnostics, supervisor
+                       diagnostics, supervisor, home, live, views, payouts,
+                       heartbeat
+tests/                 no network, hardware or config needed
+tools/                 build_release.ps1
 ```

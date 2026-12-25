@@ -9,13 +9,13 @@ bot/          Telegram: handlers, keyboards, formatting, delivery
   ↓
 services/     Business logic: API clients, updater, sensors, alarms
   ↓
-infra/        I/O primitives: http, ini, logging, persistence
+infra/        I/O primitives: http, ini, logging, persistence, masking
   ↓
 domain/       Typed payload models. Depends on nothing.
 ```
 
-`settings.py` and `constants.py` sit outside the stack; everything may read
-them.
+`constants.py` may be read by every layer, `settings.py` by `services/` and
+`bot/`. `tests/test_project.py` fails the build if an import points up the stack.
 
 This is why the whole suite runs with no network, no Windows and no hardware: the
 pure logic lives below `bot/`, and the parts that cannot be tested that way
@@ -58,7 +58,14 @@ too, for everything else.
 **`bot/maintenance.py`** holds the one lock for disruptive actions and the
 quiet window after them; see Concurrency.
 
-**`bot/statestore.py`** persists watcher, alarm and supervisor state as JSON
+**`infra/redact.py`** masks private values in every log line as it is written,
+by shape and by the exact values from the config. New secrets go into
+`Settings.private_values()`.
+
+**`services/heartbeat.py`** decides what to tell an outside monitor: alive, just
+started, or not mining. It is how a dead rig gets noticed at all.
+
+**`bot/statestore.py`** persists watcher, alarm, supervisor and payout state as JSON
 beside the config files. Deliberately not PTB's `PicklePersistence`, which would persist
 all of `bot_data` — including `Settings`, which must come from the config files
 on every boot rather than from a stale pickle.
@@ -66,7 +73,9 @@ on every boot rather than from a stale pickle.
 ## Concurrency
 
 One event loop. Recurring jobs on PTB's `JobQueue`: the watcher, the alarm
-check and, when enabled, the auto-restart supervisor. No threads of our own.
+check, the payout check, the live status and, when configured, the auto-restart
+supervisor and the heartbeat. All take their settings from `bot/jobs.py`. No
+threads of our own.
 
 Anything that stops or starts mining processes (updates, rollbacks, `/proc`,
 automatic restarts) runs under the single lock in `bot/maintenance.py`. A
@@ -81,6 +90,7 @@ reads, the updater's download-extract-restart chain. The original bot called
 everything for the duration.
 
 HTTP uses one shared `httpx.AsyncClient` with timeouts on every call.
+Successful answers are shared for a few seconds between jobs; failures never are.
 
 ## Testing strategy
 
@@ -89,6 +99,7 @@ HTTP uses one shared `httpx.AsyncClient` with timeouts on every call.
 | Unit | most of `tests/`, including `test_supervisor.py` | Logic errors in pure functions |
 | Behavioural | `test_updater_flow.py`, `test_handler_flows.py`, `test_maintenance.py` | Handler bodies — what the user actually sees, the maintenance lock, the quiet window |
 | Static | `test_call_sites.py` | Invalid keywords, unanswered callbacks, layering |
+| Structural | `test_project.py`, `test_commands.py`, `test_message_limits.py` | Layering, version and docs drift |
 | Structural | `test_commands.py`, `test_message_limits.py` | Command surface drift, unsplit sends, character and entity budgets, miners never split |
 
 The static and behavioural tiers exist because of real failures. Unit tests
@@ -117,7 +128,6 @@ Honest list, none of them affecting behaviour:
 - **`BASE_DIR` resolves at import** from the environment, which is why
   `test_settings.py` needs `importlib.reload`. Any test needing `reload` is
   telling you something is resolved too early.
-- **Version is duplicated** between `version.py` and `pyproject.toml`.
 - **The jobs themselves are thinly tested.** Every callback handler has a
   behavioural test now, but the alerts and supervisor `tick` functions are
   covered only through the pure logic they call and a few direct calls. The
