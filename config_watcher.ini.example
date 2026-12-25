@@ -1,0 +1,22 @@
+; Copy to config_watcher.ini. Created automatically on first run if absent.
+
+[WatcherActive]
+; Whether miner up/down notifications are sent.
+Active = False
+; Seconds between checks. Minimum enforced value is 30.
+CheckIntervalSecs = 300
+; Consecutive checks a miner must be missing before DOWN is reported. A
+; restarted xmrig-proxy reports no miners for a few seconds while rigs
+; reconnect; 1 would report every rig DOWN and then UP each time.
+DownAfterChecks = 2
+
+[LiveStatus]
+; How often the pinned /live message updates, in seconds. Minimum 30.
+IntervalSecs = 60
+; Written by the bot when you send /live. Leave them alone.
+ChatId =
+MessageId =
+
+[MinersToWatch]
+; Comma-separated miner names. Manage from Telegram with /watch and /unwatch.
+Miners =

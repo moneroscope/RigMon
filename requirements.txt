@@ -1,0 +1,14 @@
+# Direct dependencies only. The old file pinned python-telegram-bot's
+# transitive dependencies (anyio, h11, httpcore, httpx, sniffio, idna,
+# charset-normalizer, certifi, urllib3) by hand, which meant every PTB upgrade
+# risked a resolver conflict and stale packages lingered indefinitely.
+#
+# Requires Python 3.10 or newer.
+
+python-telegram-bot[job-queue]==22.8
+httpx>=0.27,<1.0
+psutil>=6.0
+
+# Windows hardware sensors. Optional: the bot starts without it and reports
+# CPU temperature as N/A.
+pythonnet>=3.0.3 ; sys_platform == "win32"

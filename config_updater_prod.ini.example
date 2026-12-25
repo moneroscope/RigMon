@@ -1,0 +1,36 @@
+; Copy to config_updater_prod.ini, or let the bot generate it on first run.
+; If the file is missing at startup, a template like this is written using
+; c:\MONERO as the root, and a warning is logged. Check the paths afterwards.
+;
+; The DEV variant is config_updater_dev.ini and defaults to c:\MONERO\dev.
+;
+; A section missing GitUrl, VersionsFolder or MainFolder is skipped with a
+; warning and will not appear in the /updater menu.
+
+[p2pool]
+GitUrl = https://api.github.com/repos/SChernykh/p2pool/releases/latest
+VersionsFolder = c:\MONERO\p2pool\versions
+MainFolder = c:\MONERO\p2pool
+; PowerShell script that launches p2pool and monerod. Also used by /proc to
+; start them, since they need pool arguments the bare .exe does not carry.
+MonerodPackage = c:\MONERO\p2pool\start.ps1
+
+[xmrig]
+GitUrl = https://api.github.com/repos/xmrig/xmrig/releases/latest
+; Optional. Pin a specific release asset by substring. Leave empty: the right
+; Windows x64 build is chosen automatically, and the choice survives upstream
+; renames (xmrig went from "gcc-win64" to "windows-gcc-x64"). Set this only if
+; you want a different build, e.g. AssetPattern = windows-x64.zip for MSVC.
+AssetPattern =
+VersionsFolder = c:\MONERO\xmrig\versions
+MainFolder = c:\MONERO\xmrig
+
+[xmrig-proxy]
+GitUrl = https://api.github.com/repos/xmrig/xmrig-proxy/releases/latest
+VersionsFolder = c:\MONERO\xmrig-proxy\versions
+MainFolder = c:\MONERO\xmrig-proxy
+
+[monerod]
+GitUrl = https://api.github.com/repos/monero-project/monero/releases/latest
+VersionsFolder = c:\MONERO\monerod\versions
+MainFolder = c:\MONERO\monerod

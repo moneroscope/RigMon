@@ -1,0 +1,38 @@
+# Secrets and runtime state. The previous version committed live bot tokens,
+# a bearer token and a wallet address in config.py.
+config.ini
+config_watcher.ini
+rigmon_state.json
+sensors/
+config_updater_prod.ini
+config_updater_dev.ini
+.env
+
+# Logs
+*.log
+*.log.*
+
+# Vendored binaries. Keep OpenHardwareMonitor out of version control.
+OpenHardwareMonitor/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv.broken/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Belongs to one machine, not to the project
+*.lnk
+
+# Copies of the private files above, and other leftovers
+config*.ini.*
+!config*.ini.example
+*.bak
+*.tmp
+*.zip

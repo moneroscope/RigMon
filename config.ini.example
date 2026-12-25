@@ -1,0 +1,137 @@
+; Copy to config.ini and fill in. Never commit the real file.
+;
+; Every value here can be overridden by an environment variable, which is the
+; safer option for the secrets. See docs/CONFIGURATION.md for the full list.
+
+[MainConfig]
+; PROD or DEV. Selects which token, bearer token and updater paths are used.
+Environment = PROD
+; Your Monero wallet address, used for MoneroOcean lookups.
+Wallet =
+; Your numeric Telegram user ID. Only this account can use the bot.
+TelegramId =
+
+[TelegramConfig]
+; From BotFather. Env: RIGMON_TOKEN_PROD / RIGMON_TOKEN_DEV
+TokenPROD =
+TokenDEV =
+
+[APIConfig]
+; Public address of the rig. Use https:// if you ever open the API.
+MainNodeURL =
+XmrigProxyNodePort = 18089
+XmrigProxyApiPort = 15666
+; xmrig-proxy API bearer token. Env: RIGMON_BEARER_PROD / RIGMON_BEARER_DEV
+BearerTokenPROD =
+BearerTokenDEV =
+
+[Temperature]
+; Folder holding the hardware monitoring DLLs, so they stay out of the main
+; bot directory. Relative paths resolve against the bot folder. Created on
+; first run with a README explaining what to put there.
+LibraryFolder = sensors
+; Clear Windows' "downloaded from the internet" mark from the DLLs in that
+; folder before loading them, so you never need Unblock-File by hand. Only
+; *.dll files in the sensors folder are touched. False restores the old
+; behaviour: blocked DLLs are refused and /sensors tells you to unblock them.
+AutoUnblock = True
+; OPTIONAL override. Leave EMPTY. Sensor selection is automatic and works on
+; any CPU: sensors are scored by meaning (package > die > max > average >
+; per-core), not by product name. Only set this if the automatic choice is
+; wrong on your specific board. /sensors shows every candidate with its score.
+CpuSensorNames =
+; OPTIONAL override for the motherboard VRM/MOSFET sensor. Leave empty; it is
+; detected the same way (VRM MOS > VRM > MOS > power stage). Many boards expose
+; no VRM sensor at all, which is normal and simply hides the reading.
+VrmSensorNames =
+
+[MoneroOcean]
+; Comma-separated worker names for per-miner /stats. Leave empty to skip.
+Miners =
+; Telegram message when MoneroOcean pays you, with the amount in XMR and EUR.
+PayoutAlerts = True
+; How often to check, in seconds. Minimum 300.
+PayoutCheckSecs = 900
+
+[Updater]
+; True refuses to install a binary whose checksum is absent or mismatched.
+; Set to False only if a release you need publishes no checksums.
+RequireChecksum = True
+
+[Alerts]
+; Temperature and proxy-availability alarms.
+Enabled = True
+CheckIntervalSecs = 120
+; Hysteresis: alarms above Warn, clears only below Clear. A single threshold
+; sends an alert and a recovery every interval when the CPU sits on the line.
+; Set TempCriticalCelsius BELOW your CPU's Tjmax, or the chip throttles before
+; the alarm fires. Ryzen 5000 Tjmax is 90 C, so 88 here; Ryzen 7000/9000 is
+; 95 C; Intel 12th-14th gen is 100 C. See docs/CONFIGURATION.md.
+TempWarnCelsius = 80
+TempClearCelsius = 75
+TempCriticalCelsius = 88
+; 'none' or 'shutdown'. Powering the rig off on a sensor reading is risky if
+; the sensor misreports, so this is opt-in.
+TempCriticalAction = none
+; Consecutive failed proxy checks before alerting. Stops one dropped request
+; from paging you.
+ProxyDownAfterChecks = 3
+; Free space below this is a warning in /health, below half of it critical.
+DiskWarnGiB = 20
+; VRM MOSFETs run hotter than the die by design, so they get their own bands
+; rather than reusing the CPU thresholds.
+; Hysteresis at both boundaries: the alarm fires above Warn and clears below
+; Clear, and downgrades from Critical only once 3 C below Critical. Set these
+; so your normal operating point is not sitting on a threshold -- a VRM pinned
+; at exactly VrmCriticalCelsius would otherwise alarm continuously.
+;
+; A 16-core CPU on a mid-range board can run its VRM near 105 C under sustained
+; RandomX load even with a fan on the heatsink. If that is your operating
+; point, raise VrmCriticalCelsius rather than living with a constant alarm.
+VrmClearCelsius = 70
+VrmWarnCelsius = 90
+VrmCriticalCelsius = 105
+; After an update, rollback, /proc action or automatic restart, the watcher,
+; the proxy alarm and auto-restart hold their state this many seconds while
+; miners reconnect. Stops a DOWN/UP pair per rig every time the proxy restarts.
+MaintenanceQuietSecs = 180
+
+[Supervisor]
+; Automatic restart of xmrig and xmrig-proxy when they stop unexpectedly.
+; Off by default. Anything you stop through /proc is never restarted until
+; you start it again through /proc, and nothing is restarted while the CPU is
+; at critical temperature or during an update.
+;
+; Note: with this on, a rig that reboots with xmrig not running gets it
+; started by the bot. That is usually what you want; know it is happening.
+Enabled = False
+CheckIntervalSecs = 60
+; Comma-separated; only xmrig and xmrig-proxy are allowed. The proxy is
+; always handled before the miner.
+Processes = xmrig-proxy, xmrig
+; Consecutive checks a process must be missing before it is restarted, so a
+; restart you are doing by hand is not raced.
+MissingChecks = 2
+; Crash-loop guard: after this many restarts inside WindowSecs it gives up,
+; tells you once, and resumes when the process is seen running again.
+MaxRestarts = 3
+WindowSecs = 3600
+
+[Heartbeat]
+; Tells an outside service the rig is alive, so you are alerted when it goes
+; silent: power cut, frozen Windows, no internet, bot stopped. The bot cannot
+; report its own death; this is how you find out.
+;
+; healthchecks.io (free): create a check, set its Period and Grace, connect
+; Telegram or email under Integrations, and paste the check's ping URL here.
+; An Uptime Kuma Push URL works too. Empty turns the heartbeat off.
+; Keep the URL private: anyone who has it can send fake pings.
+; Env: RIGMON_HEARTBEAT_URL
+Url =
+; Seconds between pings. Match the check's Period (2 minutes = 120).
+IntervalSecs = 120
+; True: also send a FAIL when xmrig-proxy stops answering or nothing is
+; mining (after two bad checks in a row, never during an update). Every ping
+; carries a one-line status: rigs mining, rigs down, hashrate.
+; False: only 'the bot is alive'.
+ReportMining = True
