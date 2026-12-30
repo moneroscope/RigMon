@@ -91,7 +91,7 @@ supervisor and the heartbeat. All take their settings from `bot/jobs.py`. No
 threads of our own.
 
 Anything that stops or starts mining processes (updates, rollbacks, `/proc`,
-automatic restarts) runs under the single lock in `bot/maintenance.py`. A
+automatic restarts, and `/power` when it stops the node) runs under the single lock in `bot/maintenance.py`. A
 second request is refused, not queued. The handlers for these run with
 `block=False`, so other commands still answer meanwhile. When the lock is released, a quiet
 window opens, and the watcher, the proxy alarm and the supervisor skip their

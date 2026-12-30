@@ -3,6 +3,19 @@
 Versions are `MAJOR.MINOR.PATCH`. 5.x is the rewrite of the 4.3.6 bot; see
 `docs/MIGRATION.md`.
 
+## 5.17.2
+
+- **`/power` stops monerod and p2pool cleanly first** when `LaunchConfig` is
+  set. Windows used to end monerod during the shutdown, which could damage the
+  blockchain. `/cancel_power` works at any point and starts them again. If
+  monerod does not stop within 7 minutes, the rig stays on and **Restart
+  anyway** or **Shut down anyway** is offered. The automatic shutdown at a
+  critical temperature does not wait for them.
+- **The stop file is found automatically.** The bot reads `P2PoolDataDir` from
+  the `LaunchConfig` file, so `StopFile` can be removed from the updater
+  config. If set, it still wins.
+- A stop that times out now names the stop file the bot used.
+
 ## 5.17.1
 
 - **monerod and p2pool can run as one unit.** For a launch script that

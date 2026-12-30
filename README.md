@@ -178,7 +178,8 @@ restarted while the CPU is at critical temperature.
 
 If one script supervises both monerod and p2pool, set `LaunchConfig` in the
 updater config. The bot then starts and stops them together through that script,
-and never kills monerod. See docs/CONFIGURATION.md.
+and never kills monerod. `/power` stops them cleanly first too. See
+docs/CONFIGURATION.md.
 
 Updates, rollbacks, `/proc` actions and automatic restarts share one lock, so
 two can never run at once. A second request is refused rather than queued.

@@ -16,9 +16,10 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from rigmon import constants
-from rigmon.bot import formatting, guards, keyboards
+from rigmon.bot import formatting, guards, keyboards, maintenance
 from rigmon.bot.state import get_state
-from rigmon.services import processes, proxy_api
+from rigmon.services import node, processes, proxy_api
+from rigmon.settings import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,12 @@ CONFIRM_TTL_SECS = 120
 # Grace period before the machine actually powers off, so you can /cancel_power.
 POWER_DELAY_SECS = 30
 
+# "Restart anyway" is offered after a wait of minutes, so it stays valid longer.
+FORCE_TTL_SECS = 900
+
 _PENDING_KEY = "pending_power"
+# An asyncio.Event while a power action is under way; setting it aborts.
+_ABORT_KEY = "power_abort"
 
 
 # --- /api -------------------------------------------------------------------
@@ -100,12 +106,15 @@ async def on_api_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
 # --- Power ------------------------------------------------------------------
 
-def _issue_token(context: ContextTypes.DEFAULT_TYPE, action: str) -> str:
+def _issue_token(
+    context: ContextTypes.DEFAULT_TYPE, action: str, ttl_secs: int = CONFIRM_TTL_SECS
+) -> str:
     token = secrets.token_urlsafe(8)
     context.user_data[_PENDING_KEY] = {
         "action": action,
         "token": token,
         "issued_at": time.monotonic(),
+        "ttl": ttl_secs,
     }
     return token
 
@@ -116,7 +125,7 @@ def _consume_token(context: ContextTypes.DEFAULT_TYPE, action: str, token: str) 
         return False
     if pending["action"] != action or not secrets.compare_digest(pending["token"], token):
         return False
-    return (time.monotonic() - pending["issued_at"]) <= CONFIRM_TTL_SECS
+    return (time.monotonic() - pending["issued_at"]) <= pending["ttl"]
 
 
 def _power_body() -> str:
@@ -146,11 +155,17 @@ async def restart_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     await _confirm_prompt(update, context, action="restart", verb="restart")
 
 
-def _confirm_body(action: str, verb: str) -> str:
+def _confirm_body(verb: str, settings: Settings) -> str:
+    first = (
+        "monerod and p2pool are stopped cleanly first, which can take a few minutes.\n\n"
+        if settings.node_script
+        else ""
+    )
     return (
         f"{constants.RED_CIRCLE} This will <b>{formatting.esc(verb)}</b> the rig after "
         f"{POWER_DELAY_SECS} seconds. Mining stops immediately.\n\n"
-        f"Use /cancel_power during the countdown to abort. "
+        f"{first}"
+        f"Use /cancel_power before then to abort. "
         f"This confirmation expires in {CONFIRM_TTL_SECS} seconds."
     )
 
@@ -161,7 +176,11 @@ async def _confirm_prompt(
     if update.message is None:
         return
     token = _issue_token(context, action)
-    await guards.reply(update, context, _confirm_body(action, verb), reply_markup=keyboards.power_confirm(action, token)
+    await guards.reply(
+        update,
+        context,
+        _confirm_body(verb, get_state(context).settings),
+        reply_markup=keyboards.power_confirm(action, token),
     )
 
 
@@ -181,14 +200,7 @@ async def on_power_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         return
 
     if action == "abort":
-        context.user_data.pop(_PENDING_KEY, None)
-        ok = await asyncio.to_thread(processes.cancel_shutdown)
-        await guards.edit(query, context,
-            "Pending shutdown aborted."
-            if ok
-            else "No pending shutdown, or the abort failed.",
-            reply_markup=keyboards.power_menu(),
-        )
+        await guards.edit(query, context, await _abort(context), reply_markup=keyboards.power_menu())
         return
 
     if action == "ask":
@@ -197,11 +209,15 @@ async def on_power_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             return
         verb = "shut down" if target == "off" else "restart"
         token = _issue_token(context, target)
-        await guards.edit(query, context, _confirm_body(target, verb), reply_markup=keyboards.power_confirm(target, token),
+        await guards.edit(
+            query,
+            context,
+            _confirm_body(verb, get_state(context).settings),
+            reply_markup=keyboards.power_confirm(target, token),
         )
         return
 
-    # Execution: pwr:<off|restart>:<token>
+    # Execution: pwr:<off|restart>:<token>[:force]
     token = parts[2] if len(parts) > 2 else ""
     if not _consume_token(context, action, token):
         await guards.edit(query, context,
@@ -209,6 +225,84 @@ async def on_power_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         )
         return
 
+    force = parts[3:] == [keyboards.FORCE]
+    if force or get_state(context).settings.node_script is None:
+        await _schedule_power(query, context, action)
+        return
+
+    window = maintenance.get(context.bot_data)
+    if window.busy:
+        await guards.edit(query, context, maintenance.busy_message(window))
+        return
+    abort = asyncio.Event()
+    context.bot_data[_ABORT_KEY] = abort
+    try:
+        # Held through the countdown, so nothing starts the node again.
+        async with window.hold(
+            "shutdown of the rig" if action == "off" else "restart of the rig",
+            maintenance.quiet_secs_for(get_state(context).settings),
+        ):
+            await _stop_node_then_power(query, context, action, abort)
+    finally:
+        context.bot_data.pop(_ABORT_KEY, None)
+
+
+async def _stop_node_then_power(query, context, action: str, abort: asyncio.Event) -> None:
+    """Windows gives monerod no time to save the blockchain, so stop it first.
+
+    An abort at any point leaves the rig as it was: if the node ran before, it
+    is started again.
+    """
+    script = get_state(context).settings.node_script
+    was_running = bool(await asyncio.to_thread(node.running))
+    if was_running:
+        await guards.edit(query, context,
+            "Stopping monerod and p2pool cleanly. This can take a few minutes. "
+            "Use /cancel_power to abort."
+        )
+        problem = await asyncio.to_thread(node.stop, script)
+        if problem:
+            what = "shut down" if action == "off" else "restarted"
+            text = f"{constants.RED_CIRCLE} The rig was not {what}. {formatting.esc(problem)}"
+            if abort.is_set():
+                await guards.edit(query, context, text)
+                return
+            token = _issue_token(context, action, FORCE_TTL_SECS)
+            await guards.edit(query, context,
+                f"{text}\n\nContinuing anyway can damage the blockchain.",
+                reply_markup=keyboards.power_force(action, token),
+            )
+            return
+
+    scheduled = False
+    if not abort.is_set():
+        scheduled = await _schedule_power(query, context, action)
+        if scheduled:
+            try:
+                await asyncio.wait_for(abort.wait(), POWER_DELAY_SECS + 5)
+            except asyncio.TimeoutError:
+                return
+            # The abort may have arrived just before Windows had the command.
+            await asyncio.to_thread(processes.cancel_shutdown)
+
+    outcome = (
+        "Aborted. The rig stays on."
+        if abort.is_set()
+        else f"{constants.RED_CIRCLE} The power command failed. Is the bot running elevated?"
+    )
+    if was_running:
+        await guards.edit(query, context, f"{outcome}\n\nStarting monerod again…")
+        problem = await asyncio.to_thread(node.start, script)
+        outcome += "\n\n" + (
+            f"{constants.RED_CIRCLE} {formatting.esc(problem)}"
+            if problem
+            else f"{constants.GREEN_CIRCLE} monerod is running. p2pool starts once it is synced."
+        )
+    await guards.edit(query, context, outcome)
+
+
+async def _schedule_power(query, context, action: str) -> bool:
+    """Hand the countdown to Windows. False, with the reason shown, if refused."""
     verb = "Shutting down" if action == "off" else "Restarting"
     await guards.edit(query, context,
         f"{verb} in {POWER_DELAY_SECS} seconds. Use /cancel_power to abort."
@@ -222,14 +316,23 @@ async def on_power_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await guards.edit(query, context,
             "The power command failed. Is the bot running elevated?"
         )
+        return False
+    return True
+
+
+async def _abort(context: ContextTypes.DEFAULT_TYPE) -> str:
+    """Stop whatever power action is pending, and say what happened."""
+    context.user_data.pop(_PENDING_KEY, None)
+    running = context.bot_data.get(_ABORT_KEY)
+    if running is not None:
+        running.set()
+    if not await asyncio.to_thread(processes.cancel_shutdown) and running is None:
+        return "No pending shutdown, or the abort failed."
+    if running is not None:
+        return "Aborting. If monerod and p2pool were stopped for this, they are started again."
+    return "Pending shutdown aborted."
 
 
 async def cancel_power(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """/cancel_power — hidden shortcut to abort a pending shutdown."""
-    context.user_data.pop(_PENDING_KEY, None)
-    ok = await asyncio.to_thread(processes.cancel_shutdown)
-    await guards.send(
-        update,
-        context,
-        "Pending shutdown aborted." if ok else "No pending shutdown, or the abort failed.",
-    )
+    await guards.send(update, context, await _abort(context))

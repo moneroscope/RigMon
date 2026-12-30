@@ -261,6 +261,22 @@ def power_confirm(action: str, token: str) -> InlineKeyboardMarkup:
     )
 
 
+def power_force(action: str, token: str) -> InlineKeyboardMarkup:
+    """Offered when monerod did not stop: the only way past a hung node."""
+    label = "Shut down" if action == "off" else "Restart"
+    return InlineKeyboardMarkup(
+        [
+            [InlineKeyboardButton(
+                f"{label} anyway",
+                callback_data=f"{NS_POWER}:{action}:{token}:{FORCE}",
+            )],
+            _cancel_row(NS_POWER),
+        ]
+    )
+
+
+FORCE = "force"
+
 # monerod and p2pool under one launch script; see services/node.py.
 NODE = "node"
 NODE_LABEL = "monerod + p2pool"

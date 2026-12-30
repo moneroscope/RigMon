@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -261,7 +262,7 @@ class Settings:
         return NodeScript(
             script=paths.launch_script,
             config=paths.launch_config,
-            stop_file=paths.stop_file or paths.main_folder / "stop.request",
+            stop_file=paths.stop_file or _stop_file(paths.launch_config, paths.main_folder),
         )
 
     def private_values(self) -> dict[str, str]:
@@ -278,6 +279,33 @@ class Settings:
     def api_base(self, *, closed: bool) -> str:
         """Base URL for the xmrig-proxy API, depending on its bind address."""
         return self.localhost_url if closed else self.node_url
+
+
+# Block comments, then comments that take a whole line.
+_PSD1_COMMENTS = re.compile(r"<#.*?#>|^[ \t]*#[^\n]*", re.DOTALL | re.MULTILINE)
+_P2POOL_DATA_DIR = re.compile(
+    r"""^[ \t]*(?:@\{[ \t]*)?['"]?P2PoolDataDir['"]?[ \t]*=[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")""",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _stop_file(launch_config: Path, main_folder: Path) -> Path:
+    """Where the launch script looks for a stop request.
+
+    That is its p2pool data folder, so read it from the script's own config.
+    A second copy of the path in the updater config goes stale unnoticed, and
+    then a stop request lands in a folder nobody watches.
+    """
+    try:
+        raw = launch_config.read_bytes()
+    except OSError as exc:
+        logger.warning("Could not read %s: %s", launch_config, exc)
+        return main_folder / "stop.request"
+    wide = raw.startswith((b"\xff\xfe", b"\xfe\xff"))
+    text = raw.decode("utf-16" if wide else "utf-8-sig", errors="replace").replace("\r\n", "\n")
+    found = _P2POOL_DATA_DIR.search(_PSD1_COMMENTS.sub("", text))
+    folder = Path(found.group(1) or found.group(2)) if found else main_folder
+    return folder / "stop.request"
 
 
 def _software_paths(config_file: Path, name: str) -> SoftwarePaths | None:

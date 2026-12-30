@@ -17,7 +17,7 @@ MonerodPackage = c:\MONERO\p2pool\start.ps1
 ; Only if that script supervises both programs: the .psd1 file with its
 ; parameters. The bot then starts and stops them together, through the script.
 LaunchConfig =
-; The file that makes the script shut down. Empty: stop.request in MainFolder.
+; Normally empty: the bot finds the stop file through LaunchConfig.
 StopFile =
 
 [xmrig]

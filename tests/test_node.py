@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from fakes import FakeContext, FakeQuery, FakeUpdate, make_settings
 
 from rigmon import settings as settings_module
-from rigmon.bot import keyboards
+from rigmon.bot import keyboards, maintenance
+from rigmon.bot.handlers import admin
 from rigmon.bot.handlers import processes as proc
 from rigmon.bot.handlers import updater as updater_handler
 from rigmon.services import node, processes
@@ -71,6 +74,34 @@ def launch(monkeypatch):
 
 def test_the_stop_file_defaults_to_the_p2pool_folder(settings):
     assert settings.node_script.stop_file == settings.software["p2pool"].main_folder / "stop.request"
+
+
+@pytest.mark.parametrize(
+    ("text", "encoding"),
+    [
+        ("@{\n    P2PoolDir = 'C:\\bin'\n    P2PoolDataDir   = 'D:\\data dir'\n}", "utf-8"),
+        ("@{\r\n  p2pooldatadir = \"D:\\data dir\\\" # where\r\n}", "utf-8-sig"),
+        ("@{ P2PoolDataDir = 'D:\\data dir' }", "utf-16"),
+        ("# P2PoolDataDir = 'C:\\old'\n<#\nP2PoolDataDir = 'C:\\old'\n#>\n"
+         "@{\nP2PoolDataDir = 'D:\\data dir'\n}", "utf-8"),
+    ],
+)
+def test_the_stop_file_follows_the_scripts_data_folder(settings, text, encoding):
+    settings.node_script.config.write_bytes(text.encode(encoding))
+    assert settings.node_script.stop_file == Path("D:\\data dir") / "stop.request"
+
+
+def test_an_explicit_stop_file_wins(settings, tmp_path):
+    settings.node_script.config.write_text("@{ P2PoolDataDir = 'D:\\data' }", encoding="utf-8")
+    settings.software["p2pool"] = replace(
+        settings.software["p2pool"], stop_file=tmp_path / "mine.txt"
+    )
+    assert settings.node_script.stop_file == tmp_path / "mine.txt"
+
+
+def test_a_missing_launch_config_falls_back(settings):
+    settings.node_script.config.unlink()
+    assert settings.node_script.stop_file.parent == settings.software["p2pool"].main_folder
 
 
 def test_without_a_launch_config_nothing_changes(settings):
@@ -165,6 +196,8 @@ def test_the_window_closes_and_quotes_are_escaped(tmp_path):
 def test_the_real_powershell_reports_the_scripts_own_error(settings, monkeypatch, tmp_path):
     monkeypatch.setattr(node, "running", lambda: [])
     monkeypatch.setattr(node.tempfile, "gettempdir", lambda: str(tmp_path))
+    # Not what is tested here, and it differs from PC to PC.
+    monkeypatch.setenv("PSExecutionPolicyPreference", "Bypass")
     settings.node_script.script.write_text(
         "param([string]$Name) throw \"no folder for $Name\"", encoding="utf-8"
     )
@@ -304,3 +337,113 @@ async def test_the_node_button_needs_a_configured_script(settings, calls, status
     query = await press(settings, f"proc:stop:{keyboards.NODE}")
     assert calls == []
     assert "Unknown process" in query.last
+
+
+# --- /power -----------------------------------------------------------------
+
+@pytest.fixture
+def power(calls, monkeypatch):
+    """Records power commands. ``ok`` is what Windows answers."""
+    record = {"ok": True, "up": ["monerod", "p2pool"]}
+    monkeypatch.setattr(node, "running", lambda: record["up"])
+    for name in ("shutdown_computer", "restart_computer"):
+        monkeypatch.setattr(
+            processes, name, lambda delay, name=name: calls.append(name) or record["ok"]
+        )
+    monkeypatch.setattr(processes, "cancel_shutdown", lambda: calls.append("cancel") or True)
+    monkeypatch.setattr(admin, "POWER_DELAY_SECS", -4.9)  # a countdown of 0.1 s
+    return record
+
+
+async def confirm_power(settings, action="restart", context=None):
+    context = context or FakeContext(settings)
+    query = FakeQuery(f"pwr:{action}:{admin._issue_token(context, action)}")
+    await admin.on_power_callback(FakeUpdate(query=query), context)
+    return query, context
+
+
+@pytest.mark.parametrize(
+    ("action", "command"), [("restart", "restart_computer"), ("off", "shutdown_computer")]
+)
+async def test_power_stops_the_node_first(settings, calls, power, action, command):
+    _, context = await confirm_power(settings, action)
+    assert calls == ["stop node", command]
+    assert not maintenance.get(context.bot_data).busy
+
+
+async def test_power_leaves_a_stopped_node_alone(settings, calls, power):
+    power["up"] = []
+    await confirm_power(settings)
+    assert calls == ["restart_computer"]
+
+
+async def test_power_without_a_launch_config_works_as_before(settings, calls, power):
+    settings.software["p2pool"] = replace(settings.software["p2pool"], launch_config=None)
+    await confirm_power(settings)
+    assert calls == ["restart_computer"]
+
+
+async def test_the_rig_stays_on_when_the_node_will_not_stop(settings, calls, power, monkeypatch):
+    monkeypatch.setattr(node, "stop", lambda s: "monerod did not stop.")
+    query, context = await confirm_power(settings)
+    assert calls == []
+    assert "was not restarted" in query.last
+    assert query.labels()[0] == "Restart anyway"
+
+    forced = FakeQuery(query.last_markup.inline_keyboard[0][0].callback_data)
+    await admin.on_power_callback(FakeUpdate(query=forced), context)
+    assert calls == ["restart_computer"]
+
+
+async def test_an_abort_while_the_node_stops_prevents_the_restart(
+    settings, calls, power, monkeypatch
+):
+    context = FakeContext(settings)
+    loop = asyncio.get_running_loop()
+
+    def stop(script):
+        # /cancel_power arrives while the stop is still running in its thread.
+        asyncio.run_coroutine_threadsafe(admin._abort(context), loop).result(5)
+        calls.append("stop node")
+        return ""
+
+    monkeypatch.setattr(node, "stop", stop)
+    query, _ = await confirm_power(settings, context=context)
+    assert calls == ["cancel", "stop node", "start node"]
+    assert "stays on" in query.last
+
+
+async def test_an_abort_during_the_countdown_starts_the_node_again(
+    settings, calls, power, monkeypatch
+):
+    monkeypatch.setattr(admin, "POWER_DELAY_SECS", 30)
+    context = FakeContext(settings)
+    loop, counting = asyncio.get_running_loop(), asyncio.Event()
+
+    def restart(delay):
+        calls.append("restart_computer")
+        loop.call_soon_threadsafe(counting.set)
+        return True
+
+    monkeypatch.setattr(processes, "restart_computer", restart)
+    task = asyncio.create_task(confirm_power(settings, context=context))
+    await asyncio.wait_for(counting.wait(), 5)
+    await admin.cancel_power(FakeUpdate(), context)
+    query, _ = await asyncio.wait_for(task, 5)
+    assert calls == ["stop node", "restart_computer", "cancel", "cancel", "start node"]
+    assert "monerod is running" in query.last
+
+
+async def test_a_refused_power_command_starts_the_node_again(settings, calls, power):
+    power["ok"] = False
+    query, _ = await confirm_power(settings)
+    assert calls == ["stop node", "restart_computer", "start node"]
+    assert "power command failed" in query.last
+
+
+async def test_power_waits_its_turn(settings, calls, power):
+    context = FakeContext(settings)
+    async with maintenance.get(context.bot_data).hold("an update", 0):
+        query, _ = await confirm_power(settings, context=context)
+    assert calls == []
+    assert "Busy" in query.last

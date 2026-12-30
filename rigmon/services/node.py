@@ -74,7 +74,8 @@ def stop(script: NodeScript) -> str:
     return (
         f"{' and '.join(left)} did not stop within {STOP_TIMEOUT_SECS // 60} minutes "
         f"and was not killed, to protect the blockchain. It may still be shutting "
-        f"down, or it was not started by the launch script."
+        f"down, or it was not started by the launch script, or the script does "
+        f"not watch {script.stop_file}."
     )
 
 

@@ -147,7 +147,9 @@ def build(settings: Settings) -> Application:
         # These can take minutes: a clean monerod stop, a download. Run them in
         # the background so other commands, /cancel_power above all, still
         # answer. The maintenance lock keeps two from running at once.
-        slow = namespace in {keyboards.NS_PROC, keyboards.NS_UPDATER, keyboards.NS_ROLLBACK}
+        slow = namespace in {
+            keyboards.NS_PROC, keyboards.NS_UPDATER, keyboards.NS_ROLLBACK, keyboards.NS_POWER,
+        }
         application.add_handler(
             CallbackQueryHandler(callback, pattern=rf"^{namespace}:", block=not slow)
         )
