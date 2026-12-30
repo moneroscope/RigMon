@@ -261,29 +261,46 @@ def power_confirm(action: str, token: str) -> InlineKeyboardMarkup:
     )
 
 
-def proc_menu(statuses: dict[str, bool]) -> InlineKeyboardMarkup:
+# monerod and p2pool under one launch script; see services/node.py.
+NODE = "node"
+NODE_LABEL = "monerod + p2pool"
+NODE_PROGRAMS = ("p2pool", "monerod")
+
+
+def proc_menu(
+    statuses: dict[str, bool], *, node_as_unit: bool = False
+) -> InlineKeyboardMarkup:
     """One row per process: stop if running, start if not, plus restart.
 
     The buttons offered depend on current state, so there is no way to ask for
     an action that makes no sense — no "start" on something already running.
+
+    With ``node_as_unit``, monerod and p2pool share one row, because their
+    launch script stops one when the other goes.
     """
+    entries = [(name, name, running) for name, running in statuses.items()]
+    if node_as_unit:
+        node_running = any(statuses.get(name) for name in NODE_PROGRAMS)
+        entries = [(NODE, NODE_LABEL, node_running)] + [
+            entry for entry in entries if entry[0] not in NODE_PROGRAMS
+        ]
     rows: list[list[InlineKeyboardButton]] = []
-    for name, running in statuses.items():
+    for name, label, running in entries:
         if running:
             rows.append(
                 [
                     InlineKeyboardButton(
-                        f"Stop {name}", callback_data=f"{NS_PROC}:stop:{name}"
+                        f"Stop {label}", callback_data=f"{NS_PROC}:stop:{name}"
                     ),
                     InlineKeyboardButton(
-                        f"Restart {name}", callback_data=f"{NS_PROC}:restart:{name}"
+                        f"Restart {label}", callback_data=f"{NS_PROC}:restart:{name}"
                     ),
                 ]
             )
         else:
             rows.append(
                 [InlineKeyboardButton(
-                    f"Start {name}", callback_data=f"{NS_PROC}:start:{name}"
+                    f"Start {label}", callback_data=f"{NS_PROC}:start:{name}"
                 )]
             )
     rows.append(

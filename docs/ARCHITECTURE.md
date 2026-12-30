@@ -71,6 +71,10 @@ uses `guards.notify(..., silent=True)`.
 in `pool_baseline.json`. That file is separate from the state file because state
 expires after six hours and an approval must not.
 
+**`services/node.py`** starts and stops monerod and p2pool together, through a
+launch script that supervises both. Used when `Settings.node_script` is set.
+Never kill either program in that mode: the script reacts by stopping the other.
+
 **`services/heartbeat.py`** decides what to tell an outside monitor: alive, just
 started, or not mining. It is how a dead rig gets noticed at all.
 
@@ -88,7 +92,8 @@ threads of our own.
 
 Anything that stops or starts mining processes (updates, rollbacks, `/proc`,
 automatic restarts) runs under the single lock in `bot/maintenance.py`. A
-second request is refused, not queued. When the lock is released, a quiet
+second request is refused, not queued. The handlers for these run with
+`block=False`, so other commands still answer meanwhile. When the lock is released, a quiet
 window opens, and the watcher, the proxy alarm and the supervisor skip their
 checks until it closes. **A new disruptive action must take this lock**, or it
 reintroduces both the concurrent-update bug and the DOWN/UP storm.

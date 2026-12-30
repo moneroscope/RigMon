@@ -195,7 +195,31 @@ One section per package: `p2pool`, `xmrig`, `xmrig-proxy`, `monerod`.
 | `VersionsFolder` | Where downloads and timestamped extractions are kept. |
 | `MainFolder` | Where the live `<name>.exe` is installed. The previous binary is kept as `<name>.exe.previous`. |
 | `MonerodPackage` | *(p2pool section only)* PowerShell script that launches p2pool and monerod after an update. |
+| `LaunchConfig` | *(p2pool section only)* Optional `.psd1` file with the script's parameters. Setting it means the script supervises both programs; see below. |
+| `StopFile` | *(p2pool section only)* Optional. The file that makes the script shut down. Default: `stop.request` in the p2pool `MainFolder`. |
 | `AssetPattern` | Optional substring pinning a specific release asset. Leave empty for automatic selection. |
+
+### One script for monerod and p2pool
+
+Set `LaunchConfig` if your launch script starts both programs, watches them, and
+stops one when the other ends:
+
+```ini
+[p2pool]
+MonerodPackage = C:\MONERO\start-p2pool\Start-P2Pool.ps1
+LaunchConfig = C:\MONERO\start-p2pool\node.psd1
+```
+
+The bot then treats them as one unit in `/proc`, `/updater` and rollback. The
+script must:
+
+- accept the values in the `.psd1` file as parameters;
+- shut both down when the stop file appears, and delete that file at the end;
+- use the same program folders as `MainFolder` here.
+
+If its p2pool data folder is not the p2pool `MainFolder`, set `StopFile`.
+Stopping can take several minutes while monerod saves the blockchain. If it is
+not done after 7 minutes, the bot cancels the update rather than kill it.
 
 ### How the release asset is chosen
 

@@ -3,6 +3,21 @@
 Versions are `MAJOR.MINOR.PATCH`. 5.x is the rewrite of the 4.3.6 bot; see
 `docs/MIGRATION.md`.
 
+## 5.17.1
+
+- **monerod and p2pool can run as one unit.** For a launch script that
+  supervises both, set `LaunchConfig` in `[p2pool]` of the updater config to the
+  `.psd1` file with its parameters. Without it, nothing changes.
+  - The bot stops them through the script's stop file and waits up to 7
+    minutes. monerod is never killed, which could corrupt the blockchain. If it
+    does not stop, the update or rollback is cancelled.
+  - `/proc` has one Start, Stop and Restart for monerod + p2pool. Separate ones
+    would leave both stopped with such a script.
+  - "Started" is reported only once monerod is seen running. If the script
+    fails, its error is shown in Telegram.
+- Fix: the bot answers other commands, such as `/cancel_power`, while an
+  update, rollback or `/proc` action is running.
+
 ## 5.17.0
 
 - **Alerts update themselves.** When a problem ends, its own message changes

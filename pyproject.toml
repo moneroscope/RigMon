@@ -56,6 +56,9 @@ ignore = [
 # diagnose.py shells out to `sc query` with fixed service names for the same
 # reason: no argument is interpolated and shell=True is never used.
 "rigmon/diagnose.py" = ["S603", "S607"]
+# node.py passes a command to PowerShell. The only variable parts are paths from
+# the operator's own config, single-quoted with quotes doubled.
+"rigmon/services/node.py" = ["S603", "S607"]
 "rigmon/selfcheck.py" = ["S603", "S607"]
 # ANY_IP = "0.0.0.0" is a named constant for a configuration value written to
 # the xmrig-proxy config, not a socket this process binds.

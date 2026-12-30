@@ -176,6 +176,10 @@ three restarts happen per hour before it gives up and tells you. Anything you
 stop through `/proc` stays stopped until you start it there again. Nothing is
 restarted while the CPU is at critical temperature.
 
+If one script supervises both monerod and p2pool, set `LaunchConfig` in the
+updater config. The bot then starts and stops them together through that script,
+and never kills monerod. See docs/CONFIGURATION.md.
+
 Updates, rollbacks, `/proc` actions and automatic restarts share one lock, so
 two can never run at once. A second request is refused rather than queued.
 While one runs, and for `[Alerts] MaintenanceQuietSecs` afterwards, the
@@ -379,7 +383,7 @@ rigmon/
   services/            proxy_api, moneroocean, price, earnings,
                        updater, processes, sensors, temperature,
                        health, alerts, supervisor, forecast, payouts,
-                       heartbeat, poolguard
+                       heartbeat, poolguard, node
   bot/
     app.py             handler wiring and the command table
     guards.py          authorisation, message delivery, splitting

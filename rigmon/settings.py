@@ -97,10 +97,23 @@ class SoftwarePaths:
     # Optional substring to pin a specific release asset, for when a project
     # renames its files and automatic selection picks the wrong build.
     asset_pattern: str = ""
+    # Set when the launch script supervises monerod and p2pool together; see
+    # services/node.py. ``launch_config`` holds the script's parameters.
+    launch_config: Path | None = None
+    stop_file: Path | None = None
 
     @property
     def executable(self) -> Path:
         return self.main_folder / f"{self.name}.exe"
+
+
+@dataclass(frozen=True)
+class NodeScript:
+    """A script that runs monerod and p2pool as one unit."""
+
+    script: Path
+    config: Path
+    stop_file: Path
 
 
 @dataclass(frozen=True)
@@ -239,6 +252,18 @@ class Settings:
     def localhost_url(self) -> str:
         return "http://127.0.0.1"
 
+    @property
+    def node_script(self) -> NodeScript | None:
+        """Set when monerod and p2pool are handled as one unit."""
+        paths = self.software.get("p2pool")
+        if paths is None or not (paths.launch_script and paths.launch_config):
+            return None
+        return NodeScript(
+            script=paths.launch_script,
+            config=paths.launch_config,
+            stop_file=paths.stop_file or paths.main_folder / "stop.request",
+        )
+
     def private_values(self) -> dict[str, str]:
         """Values that must never appear in a log, by label."""
         return {
@@ -263,6 +288,8 @@ def _software_paths(config_file: Path, name: str) -> SoftwarePaths | None:
         logger.warning("Incomplete [%s] section in %s; skipping", name, config_file)
         return None
     script = ini.read_value(config_file, name, "MonerodPackage")
+    launch_config = ini.read_value(config_file, name, "LaunchConfig")
+    stop_file = ini.read_value(config_file, name, "StopFile")
     return SoftwarePaths(
         name=name,
         git_url=git_url,
@@ -270,6 +297,8 @@ def _software_paths(config_file: Path, name: str) -> SoftwarePaths | None:
         main_folder=Path(main),
         launch_script=Path(script) if script else None,
         asset_pattern=ini.read_value(config_file, name, "AssetPattern") or "",
+        launch_config=Path(launch_config) if launch_config else None,
+        stop_file=Path(stop_file) if stop_file else None,
     )
 
 

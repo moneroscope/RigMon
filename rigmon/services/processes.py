@@ -31,7 +31,7 @@ IS_WINDOWS = sys.platform == "win32"
 
 # Suppress the console window that would otherwise flash on each call.
 _NO_WINDOW = subprocess.CREATE_NO_WINDOW if IS_WINDOWS else 0
-_NEW_CONSOLE = subprocess.CREATE_NEW_CONSOLE if IS_WINDOWS else 0
+NEW_CONSOLE = subprocess.CREATE_NEW_CONSOLE if IS_WINDOWS else 0
 
 
 def is_elevated() -> bool | None:
@@ -133,7 +133,7 @@ def start_program(executable: Path) -> bool:
         subprocess.Popen(
             [str(executable)],
             cwd=str(executable.parent),
-            creationflags=_NEW_CONSOLE,
+            creationflags=NEW_CONSOLE,
         )
     except OSError as exc:
         logger.error("[start_program] %s failed: %s", executable, exc)
@@ -157,7 +157,7 @@ def run_powershell_script(script: Path) -> bool:
         subprocess.Popen(
             ["powershell.exe", "-NoExit", "-File", str(script)],
             cwd=str(script.parent),
-            creationflags=_NEW_CONSOLE,
+            creationflags=NEW_CONSOLE,
         )
     except OSError as exc:
         logger.error("[run_powershell_script] %s failed: %s", script, exc)

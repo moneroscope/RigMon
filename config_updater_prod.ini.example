@@ -14,6 +14,11 @@ MainFolder = c:\MONERO\p2pool
 ; PowerShell script that launches p2pool and monerod. Also used by /proc to
 ; start them, since they need pool arguments the bare .exe does not carry.
 MonerodPackage = c:\MONERO\p2pool\start.ps1
+; Only if that script supervises both programs: the .psd1 file with its
+; parameters. The bot then starts and stops them together, through the script.
+LaunchConfig =
+; The file that makes the script shut down. Empty: stop.request in MainFolder.
+StopFile =
 
 [xmrig]
 GitUrl = https://api.github.com/repos/xmrig/xmrig/releases/latest

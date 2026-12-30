@@ -9,7 +9,8 @@ reinstalls the binary just to get the process running again.
 
 p2pool and monerod are started through the configured PowerShell launch script
 rather than directly, because they need pool arguments the bare executable does
-not carry. Stopping them individually still works.
+not carry. Stopping them individually works unless that script supervises both
+(``LaunchConfig`` is set); then they are one entry, handled by services/node.py.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from telegram.ext import ContextTypes
 from rigmon import constants
 from rigmon.bot import formatting, guards, keyboards, maintenance, statestore
 from rigmon.bot.state import get_state
-from rigmon.services import processes
+from rigmon.services import node, processes
 from rigmon.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -90,8 +91,16 @@ async def proc_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     settings = get_state(context).settings
     statuses = await _statuses()
     if update.effective_chat is not None:
-        await guards.reply(update, context, _status_message(statuses, settings, _held(context)), reply_markup=keyboards.proc_menu(statuses),
+        await guards.reply(
+            update,
+            context,
+            _status_message(statuses, settings, _held(context)),
+            reply_markup=_keyboard(statuses, settings),
         )
+
+
+def _keyboard(statuses: dict[str, bool], settings: Settings):
+    return keyboards.proc_menu(statuses, node_as_unit=settings.node_script is not None)
 
 
 def _held(context) -> frozenset[str]:
@@ -115,12 +124,30 @@ async def on_proc_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 
     if action == "refresh":
         statuses = await _statuses()
-        await guards.edit(query, context, _status_message(statuses, settings, _held(context)), reply_markup=keyboards.proc_menu(statuses),
+        await guards.edit(
+            query,
+            context,
+            _status_message(statuses, settings, _held(context)),
+            reply_markup=_keyboard(statuses, settings),
         )
         return
 
     software = parts[2] if len(parts) > 2 else ""
-    if software not in MANAGED:
+    as_unit = settings.node_script is not None
+    if as_unit and software in SCRIPT_LAUNCHED:
+        # A button from before the launch script was configured.
+        statuses = await _statuses()
+        await guards.edit(
+            query,
+            context,
+            f"{constants.ORANGE_CIRCLE} monerod and p2pool now start and stop "
+            f"together. Nothing was changed; use the buttons below.\n\n"
+            f"{_status_message(statuses, settings, _held(context))}",
+            reply_markup=_keyboard(statuses, settings),
+        )
+        return
+    is_node = as_unit and software == keyboards.NODE
+    if software not in MANAGED and not is_node:
         await guards.edit(query, context, f"Unknown process: {formatting.esc(software)}")
         return
 
@@ -134,12 +161,26 @@ async def on_proc_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     ):
         # Record intent before acting, so the supervisor cannot restart a
         # process in the gap between the kill and this handler returning.
-        _record_intent(context, action, software)
-        await guards.edit(query, context, f"Working on {formatting.esc(software)}…")
-        outcome = await asyncio.to_thread(_apply, settings, action, software)
+        if is_node:
+            note = (
+                "Starting monerod…"
+                if action == "start"
+                else "Stopping monerod and p2pool cleanly. This can take a few "
+                "minutes while monerod saves the blockchain…"
+            )
+            await guards.edit(query, context, note)
+            outcome = await asyncio.to_thread(_apply_node, settings, action)
+        else:
+            _record_intent(context, action, software)
+            await guards.edit(query, context, f"Working on {formatting.esc(software)}…")
+            outcome = await asyncio.to_thread(_apply, settings, action, software)
 
     statuses = await _statuses()
-    await guards.edit(query, context, f"{outcome}\n\n{_status_message(statuses, settings, _held(context))}", reply_markup=keyboards.proc_menu(statuses),
+    await guards.edit(
+        query,
+        context,
+        f"{outcome}\n\n{_status_message(statuses, settings, _held(context))}",
+        reply_markup=_keyboard(statuses, settings),
     )
 
 
@@ -157,6 +198,22 @@ def _record_intent(context, action: str, software: str) -> None:
     else:
         return
     statestore.save_state(context.bot_data)
+
+
+def _apply_node(settings: Settings, action: str) -> str:
+    """Start, stop or restart monerod and p2pool together. Blocking."""
+    if action not in {"start", "stop", "restart"}:
+        return f"Unknown action: {formatting.esc(action)}"
+    problem = ""
+    if action != "start":
+        problem = node.stop(settings.node_script)
+    if not problem and action != "stop":
+        problem = node.start(settings.node_script)
+    if problem:
+        return f"{constants.RED_CIRCLE} {formatting.esc(problem)}"
+    if action == "stop":
+        return f"{constants.GREEN_CIRCLE} monerod and p2pool stopped cleanly."
+    return f"{constants.GREEN_CIRCLE} monerod is running. p2pool starts once it is synced."
 
 
 def _apply(settings: Settings, action: str, software: str) -> str:

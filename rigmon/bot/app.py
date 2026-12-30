@@ -144,7 +144,13 @@ def build(settings: Settings) -> Application:
         (keyboards.NS_POOL, poolguard_handlers.on_pool_callback),
     ]
     for namespace, callback in callbacks:
-        application.add_handler(CallbackQueryHandler(callback, pattern=rf"^{namespace}:"))
+        # These can take minutes: a clean monerod stop, a download. Run them in
+        # the background so other commands, /cancel_power above all, still
+        # answer. The maintenance lock keeps two from running at once.
+        slow = namespace in {keyboards.NS_PROC, keyboards.NS_UPDATER, keyboards.NS_ROLLBACK}
+        application.add_handler(
+            CallbackQueryHandler(callback, pattern=rf"^{namespace}:", block=not slow)
+        )
 
     # Taps on the quick keyboard arrive as plain messages carrying the button
     # label. Matched exactly, and registered before the watcher's name
