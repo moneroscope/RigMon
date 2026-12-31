@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1390 940" width="1390" height="940" font-family="Segoe UI, Inter, Arial, sans-serif">
+<title>What RigMon shows on your phone</title><defs>
+<marker id="ff7a1a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff7a1a"/></marker>
+<marker id="4aa8ff" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa8ff"/></marker>
+<marker id="98a6b8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#98a6b8"/></marker>
+<style>.f{animation:flow 1.8s linear infinite}.p{animation:pulse 2s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes flow{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}.b,.t{opacity:0}.o{animation:old 12s infinite}.b{animation:new 12s infinite}.t{animation:tap 12s infinite;transform-box:fill-box;transform-origin:center}.k{animation:key 12s infinite}@keyframes old{0%,40%{opacity:1}41%,96%{opacity:0}97%,100%{opacity:1}}@keyframes new{0%,42%{opacity:0}43%,95%{opacity:1}96%,100%{opacity:0}}@keyframes tap{0%,28%{opacity:0;transform:scale(1.7)}34%{opacity:.9;transform:scale(1)}38%{opacity:.9;transform:scale(.75)}44%{opacity:0;transform:scale(1.5)}100%{opacity:0}}@keyframes key{0%,35%{fill:#33465b}38%,41%{fill:#ff7a1a}47%,100%{fill:#33465b}}.x{opacity:0;animation:out 24s infinite}.n{animation:main 24s infinite}@keyframes main{0%,58%{opacity:1}60%,90%{opacity:0}92%,100%{opacity:1}}@keyframes out{0%,58%{opacity:0}60%,90%{opacity:1}92%,100%{opacity:0}}.g{opacity:0;animation:glow 12s infinite}.e .o,.e .b,.e .t,.e .k,.e .g{animation-delay:4s}@keyframes glow{0%,41%{opacity:0}45%{opacity:1}52%{opacity:.75}58%{opacity:1}72%,100%{opacity:0}}@media (prefers-reduced-motion:reduce){.f,.p,.o,.b,.t,.k,.g,.n,.x{animation:none}}</style><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#1d2937"/></pattern><radialGradient id="glow"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".38"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient><filter id="blur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1219"/><stop offset="1" stop-color="#121c28"/></linearGradient><linearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a2b"/><stop offset="1" stop-color="#e85d04"/></linearGradient></defs>
+<rect width="1390" height="940" fill="url(#bg)"/>
+<rect width="1390" height="940" fill="url(#grid)"/>
+<text x="58" y="84" font-size="50" font-weight="700" fill="#f3f6fa">See and control it <tspan fill="#ff7a1a">on your phone</tspan></text>
+<g transform="translate(-1519.2 -40) scale(1.12)">
+<text x="1420" y="150" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">YOUR PHONE · CONTROL</text>
+<rect x="1410" y="170" width="290" height="680" rx="38" fill="#05080c" stroke="#4b5e75" stroke-width="3" />
+<rect x="1422" y="184" width="266" height="652" rx="28" fill="#16202b" stroke="none" stroke-width="0" />
+<rect x="1518" y="194" width="74" height="10" rx="5" fill="#05080c" stroke="none" stroke-width="0" />
+<circle cx="1456" cy="238" r="17" fill="#ff7a1a"/>
+<text x="1456" y="245" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0">R</text>
+<text x="1484" y="235" font-size="18" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">RigMon</text>
+<text x="1484" y="255" font-size="14" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">bot</text>
+<path d="M1422 272H1688" stroke="#2b3a4c"/>
+<rect x="1434" y="292" width="242" height="70" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1454" cy="318" r="7" fill="#f0525f"/>
+<text x="1470" y="324" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">rig-c DOWN</text>
+<text x="1448" y="348" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Was mining for: 3 d 4 h</text>
+<rect x="1618" y="374" width="58" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
+<text x="1647.0" y="398" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/rig</text>
+<rect x="1434" y="420" width="242" height="172" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<g class="n">
+<circle cx="1454" cy="444" r="7" fill="#35c77a"/>
+<text x="1470" y="450" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Node synced</text>
+</g><g class="x">
+<circle cx="1454" cy="444" r="7" fill="#ffb020"/>
+<text x="1470" y="450" font-size="15" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Mining on the backup pool</text>
+</g>
+<text x="1448" y="472" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Pool</text>
+<g class="n">
+<text x="1662" y="472" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">MoneroOcean</text>
+</g><g class="x">
+<text x="1662" y="472" font-size="15" fill="#ffb020" font-weight="600" text-anchor="end" letter-spacing="0">p2pool (backup)</text>
+</g>
+<text x="1448" y="492" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Hashrate</text>
+<g class="o">
+<text x="1662" y="492" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">36.90 kH/s</text>
+</g>
+<g class="b">
+<text x="1662" y="492" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">37.42 kH/s</text>
+</g>
+<text x="1448" y="512" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">CPU</text>
+<g class="o">
+<text x="1662" y="512" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">57.6 °C</text>
+</g>
+<g class="b">
+<text x="1662" y="512" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">58.1 °C</text>
+</g>
+<text x="1448" y="532" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Updated</text>
+<g class="o">
+<text x="1662" y="532" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">2:20:05 PM</text>
+</g>
+<g class="b">
+<text x="1662" y="532" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">2:21:12 PM</text>
+</g>
+<rect class="k" x="1446" y="546" width="106" height="34" rx="8" fill="#33465b"/>
+<text x="1499.0" y="568.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Refresh</text>
+<rect class="" x="1558" y="546" width="106" height="34" rx="8" fill="#33465b"/>
+<text x="1611.0" y="568.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Home</text>
+<circle class="t" cx="1522" cy="566" r="15" fill="#ffffff" fill-opacity=".55" stroke="#ffffff" stroke-width="2.5"/>
+<rect x="1602" y="604" width="74" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
+<text x="1639.0" y="628" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/home</text>
+<rect x="1434" y="650" width="242" height="172" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1454" cy="672" r="7" fill="#35c77a"/>
+<text x="1470" y="678" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Online: 3 · 36.90 kH/s</text>
+<circle cx="1454" cy="696" r="7" fill="#f0525f"/>
+<text x="1470" y="702" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Offline: 1 · rig-c</text>
+<rect class="" x="1446" y="716" width="106" height="29" rx="8" fill="#33465b"/>
+<text x="1499.0" y="735.5" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Miners</text>
+<rect class="" x="1558" y="716" width="106" height="29" rx="8" fill="#33465b"/>
+<text x="1611.0" y="735.5" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Health</text>
+<rect class="" x="1446" y="749" width="106" height="29" rx="8" fill="#33465b"/>
+<text x="1499.0" y="768.5" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Rig</text>
+<rect class="" x="1558" y="749" width="106" height="29" rx="8" fill="#33465b"/>
+<text x="1611.0" y="768.5" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Earnings</text>
+<rect class="" x="1446" y="782" width="106" height="29" rx="8" fill="#33465b"/>
+<text x="1499.0" y="801.5" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Forecast</text>
+<rect class="" x="1558" y="782" width="106" height="29" rx="8" fill="#33465b"/>
+<text x="1611.0" y="801.5" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">History</text>
+<text x="1740" y="150" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">YOUR PHONE · STATS</text>
+<rect x="1730" y="170" width="290" height="680" rx="38" fill="#05080c" stroke="#4b5e75" stroke-width="3" />
+<rect x="1742" y="184" width="266" height="652" rx="28" fill="#16202b" stroke="none" stroke-width="0" />
+<rect x="1838" y="194" width="74" height="10" rx="5" fill="#05080c" stroke="none" stroke-width="0" />
+<circle cx="1776" cy="238" r="17" fill="#ff7a1a"/>
+<text x="1776" y="245" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0">R</text>
+<text x="1804" y="235" font-size="18" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">RigMon</text>
+<text x="1804" y="255" font-size="14" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">bot</text>
+<path d="M1742 272H2008" stroke="#2b3a4c"/>
+<rect x="1910" y="286" width="86" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
+<text x="1953.0" y="310" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/miners</text>
+<rect x="1754" y="332" width="242" height="170" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1774" cy="356" r="7" fill="#35c77a"/>
+<text x="1790" y="362" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Online: 3 · 36.90 kH/s</text>
+<circle cx="1774" cy="382" r="7" fill="#f0525f"/>
+<text x="1790" y="388" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Offline: 1 · rig-c</text>
+<path d="M1768 404H1982" stroke="#3a4d63"/>
+<text x="1768" y="430" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">rig (this PC)</text>
+<text x="1982" y="430" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">18.50 kH/s</text>
+<text x="1768" y="456" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">rig-a</text>
+<text x="1982" y="456" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">16.00 kH/s</text>
+<text x="1768" y="482" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">rig-b</text>
+<text x="1982" y="482" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">2.40 kH/s</text>
+<rect x="1898" y="514" width="98" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
+<text x="1947.0" y="538" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/earnings</text>
+<g class="e">
+<rect class="g" x="1750" y="556" width="250" height="188" rx="18" fill="#ff7a1a" filter="url(#blur)"/>
+<rect x="1754" y="560" width="242" height="180" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<rect class="g" x="1760" y="568" width="230" height="34" rx="10" fill="#ff7a1a" fill-opacity=".28" stroke="#ff7a1a" stroke-width="1.5"/>
+<circle cx="1774" cy="584" r="7" fill="#35c77a"/>
+<g class="o">
+<text x="1790" y="590" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Unpaid 0.01860 XMR</text>
+</g>
+<g class="b">
+<text x="1790" y="590" font-size="16" fill="#ffd27a" font-weight="600" text-anchor="start" letter-spacing="0">Unpaid 0.01874 XMR</text>
+</g>
+<text x="1768" y="622" font-size="14" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="0">Expected income</text>
+<g class="g">
+<text x="1982" y="622" font-size="14" fill="#35c77a" font-weight="700" text-anchor="end" letter-spacing="0">+0.00014</text>
+</g>
+<text x="1768" y="645" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Day</text>
+<text x="1982" y="645" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">0.00348 XMR</text>
+<text x="1768" y="665" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Week</text>
+<text x="1982" y="665" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">0.02436 XMR</text>
+<text x="1768" y="685" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Month</text>
+<text x="1982" y="685" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">0.10440 XMR</text>
+<rect class="k" x="1766" y="698" width="106" height="32" rx="8" fill="#33465b"/>
+<text x="1819.0" y="719.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Refresh</text>
+<rect class="" x="1878" y="698" width="106" height="32" rx="8" fill="#33465b"/>
+<text x="1931.0" y="719.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Home</text>
+<circle class="t" cx="1842" cy="717" r="15" fill="#ffffff" fill-opacity=".55" stroke="#ffffff" stroke-width="2.5"/>
+</g>
+<rect x="1754" y="756" width="242" height="66" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<g class="n">
+<circle cx="1774" cy="778" r="7" fill="#35c77a"/>
+<text x="1790" y="784" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">MoneroOcean is back</text>
+<text x="1768" y="808" font-size="14" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">3 h 10 min · 9:05 AM–12:15 PM</text>
+</g><g class="x">
+<circle cx="1774" cy="778" r="7" fill="#ffb020"/>
+<text x="1790" y="784" font-size="15" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Mining on the backup pool</text>
+<text x="1768" y="808" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">MoneroOcean is not answering</text>
+</g>
+</g>
+<text x="800" y="172" font-size="31" fill="#ffb020" font-weight="700" text-anchor="start" letter-spacing="0">MoneroOcean down? Keep mining.</text>
+<text x="800" y="212" font-size="21" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">xmrig-proxy switches to your own p2pool, and</text>
+<text x="800" y="242" font-size="21" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">back when MoneroOcean answers again.</text>
+<text x="800" y="272" font-size="21" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">RigMon tells you, and records it.</text>
+<text x="800" y="326" font-size="19" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Saturday, January 31</text>
+<text x="1137.2727272727273" y="362" font-size="18" fill="#35c77a" font-weight="600" text-anchor="middle" letter-spacing="0">p2pool pays you 0.00044 XMR</text>
+<rect x="802.0" y="386" width="146.56818181818176" height="50" rx="11" fill="#4aa8ff"/>
+<text x="875.2840909090909" y="418" font-size="18" fill="#0c1219" font-weight="700" text-anchor="middle" letter-spacing="0">MoneroOcean</text>
+<rect x="952.5681818181818" y="386" width="224.8636363636365" height="50" rx="11" fill="#ffb020"/>
+<text x="1065.0" y="418" font-size="18" fill="#0c1219" font-weight="700" text-anchor="middle" letter-spacing="0">p2pool · backup</text>
+<rect x="1181.4318181818182" y="386" width="146.56818181818176" height="50" rx="11" fill="#4aa8ff"/>
+<text x="1254.715909090909" y="418" font-size="18" fill="#0c1219" font-weight="700" text-anchor="middle" letter-spacing="0">MoneroOcean</text>
+<text x="800.0" y="466" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">7:00 AM</text>
+<text x="950.5681818181818" y="466" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">9:05 AM</text>
+<text x="1179.4318181818182" y="466" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">12:15 PM</text>
+<text x="1330.0" y="466" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="end" letter-spacing="0">2:20 PM</text>
+<circle class="p" cx="1137.2727272727273" cy="386" r="10" fill="#35c77a"/>
+<circle cx="1137.2727272727273" cy="386" r="10" fill="#35c77a" stroke="#ffffff" stroke-width="2"/>
+<rect x="800" y="504" width="530" height="190" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<text x="824" y="540" font-size="20" fill="#f3f6fa" font-weight="700" text-anchor="start" letter-spacing="0">/history</text>
+<text x="1306" y="540" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="end" letter-spacing="0">payouts of both pools</text>
+<text x="824" y="582" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Jan 31, 11:40 AM</text>
+<text x="978" y="582" font-size="18" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">p2pool payout</text>
+<text x="1306" y="582" font-size="18" fill="#35c77a" font-weight="600" text-anchor="end" letter-spacing="0">0.00044 XMR</text>
+<text x="824" y="622" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Jan 31, 9:05 AM</text>
+<text x="978" y="622" font-size="18" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">On backup pool</text>
+<text x="1306" y="622" font-size="18" fill="#ffb020" font-weight="600" text-anchor="end" letter-spacing="0">3 h 10 min</text>
+<text x="824" y="662" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Jan 25, 4:20 PM</text>
+<text x="978" y="662" font-size="18" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Payout</text>
+<text x="1306" y="662" font-size="18" fill="#35c77a" font-weight="600" text-anchor="end" letter-spacing="0">0.01012 XMR</text>
+<text x="1046" y="662" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">MoneroOcean</text>
+<text x="800" y="746" font-size="21" fill="#f3f6fa" font-weight="700" text-anchor="start" letter-spacing="0">It also tells you when</text>
+<circle cx="807" cy="778" r="6" fill="#ff7a1a"/>
+<text x="824" y="784" font-size="20" fill="#c3cedb" font-weight="400" text-anchor="start" letter-spacing="0">a miner drops out</text>
+<circle cx="1072" cy="778" r="6" fill="#ff7a1a"/>
+<text x="1089" y="784" font-size="20" fill="#c3cedb" font-weight="400" text-anchor="start" letter-spacing="0">the CPU gets too hot</text>
+<circle cx="807" cy="812" r="6" fill="#ff7a1a"/>
+<text x="824" y="818" font-size="20" fill="#c3cedb" font-weight="400" text-anchor="start" letter-spacing="0">the internet was down</text>
+<circle cx="1072" cy="812" r="6" fill="#ff7a1a"/>
+<text x="1089" y="818" font-size="20" fill="#c3cedb" font-weight="400" text-anchor="start" letter-spacing="0">a payout arrives</text>
+<text x="800" y="902" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">@moneroscope</text>
+</svg>

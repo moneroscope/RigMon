@@ -4,7 +4,7 @@ Telegram bot for monitoring and controlling a Monero mining rig: xmrig-proxy
 statistics, monerod node status, MoneroOcean and p2pool payouts, miner up/down alerts,
 software updates from GitHub, and power control.
 
-![One PC runs xmrig-proxy, monerod, p2pool, xmrig and RigMon. Other miners only connect to it. It mines on MoneroOcean with p2pool as the backup, and RigMon reports to your phone through Telegram](docs/images/topology.svg)
+![One PC runs xmrig-proxy, monerod, p2pool, xmrig and RigMon. Other miners only connect to it. It mines on MoneroOcean, with p2pool as the backup, and RigMon reports through Telegram](docs/images/setup.svg)
 
 ## Get started
 
@@ -125,6 +125,8 @@ since it cannot be accidentally copied along with the folder:
 | `RIGMON_HOME` | Where config files are read from (default: working directory) |
 
 ## Commands
+
+![RigMon on a phone: a miner that stopped, the rig, all miners, earnings, and a day with a switch to p2pool and back](docs/images/phone.svg)
 
 | Command | What it does |
 |---|---|
