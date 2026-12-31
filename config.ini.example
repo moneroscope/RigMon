@@ -65,7 +65,8 @@ LibraryFolder = sensors
 ; DLLs in that folder by itself. False: you unblock them by hand.
 AutoUnblock = True
 ; Leave both EMPTY: the right sensors are found automatically. Only if /rig
-; shows a wrong temperature, copy the sensor's name from /sensors.
+; shows a wrong temperature, copy the sensor's name from
+; Sensors in /debug.
 ; Separate several names with commas.
 CpuSensorNames =
 ; The same for the motherboard's VRM (power supply of the CPU). Many boards
@@ -159,3 +160,15 @@ ReportMining = True
 Enabled = True
 ; Seconds between checks. Minimum 30.
 CheckIntervalSecs = 60
+
+[Reports]
+; Everything here can also be changed in Telegram: /settings, Reports.
+; True: after an internet outage of 3 minutes or longer, tell you how long the
+; connection was down. False: do not check it.
+InternetAlerts = True
+; True: send a summary of the last 7 days once a week.
+WeeklySummary = True
+; Monday, Tuesday, Wednesday, Thursday, Friday, Saturday or Sunday.
+WeeklySummaryDay = Sunday
+; Time on the rig's clock, 24 hours, as HH:MM.
+WeeklySummaryTime = 18:00

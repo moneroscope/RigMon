@@ -175,7 +175,7 @@ def check_sensors(settings) -> None:
             WARN,
             "vrm temperature",
             "no VRM sensor found. Many boards have none; if yours does, check "
-            "that motherboard monitoring is enabled in /sensors.",
+            "that motherboard monitoring is enabled: Sensors in /debug.",
         )
     else:
         _record(PASS, "vrm temperature", str(temps.vrm))

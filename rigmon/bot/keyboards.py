@@ -382,9 +382,30 @@ def settings_menu() -> InlineKeyboardMarkup:
             [InlineKeyboardButton("API access", callback_data=f"{NS_SETTINGS}:api")],
             [InlineKeyboardButton("Alert thresholds", callback_data=f"{NS_SETTINGS}:alerts")],
             [InlineKeyboardButton("Check intervals", callback_data=f"{NS_SETTINGS}:intervals")],
+            [InlineKeyboardButton("Reports", callback_data=f"{NS_SETTINGS}:reports")],
             [home_button()],
         ]
     )
+
+
+def reports_menu(*, internet: bool, weekly: bool, day: int) -> InlineKeyboardMarkup:
+    """Switches for the reports. The chosen day carries a dot."""
+
+    def button(label: str, action: str) -> InlineKeyboardButton:
+        return InlineKeyboardButton(label, callback_data=f"{NS_SETTINGS}:rep:{action}")
+
+    rows = [
+        [button(f"Turn internet outages {'off' if internet else 'on'}", f"internet:{int(not internet)}")],
+        [button(f"Turn weekly summary {'off' if weekly else 'on'}", f"weekly:{int(not weekly)}")],
+    ]
+    if weekly:
+        days = [
+            button(f"{constants.BULLET} {name}" if index == day else name, f"day:{index}")
+            for index, name in enumerate(("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))
+        ]
+        rows += [days[:4], days[4:]]
+    rows += [[button("Send a summary now", "now")], _back_row(f"{NS_SETTINGS}:menu")]
+    return InlineKeyboardMarkup(rows)
 
 
 def interval_jobs_menu() -> InlineKeyboardMarkup:

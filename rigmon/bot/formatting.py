@@ -27,6 +27,7 @@ from html import escape
 from rigmon import constants
 from rigmon.domain.models import Miner, NodeInfo, RigSummary, WorkerStats
 from rigmon.services import history
+from rigmon.settings import WEEKDAYS as WEEKDAY_NAMES
 
 
 def esc(value: object) -> str:
@@ -363,7 +364,7 @@ def help_text(version: str) -> str:
         "\n<b>/proc</b> — start, stop and restart programs"
         "\n<b>/watcher</b> — which miners to monitor"
         "\n<b>/updater</b> — update or roll back a program"
-        "\n<b>/settings</b> — API access, alerts, check intervals"
+        "\n<b>/settings</b> — API access, alerts, check intervals, reports"
         "\n<b>/power</b> — shut down or restart the rig"
         "\n<b>/debug</b> — log, sensors, reset state"
         "\n\n<b>Shortcuts</b> (not in the menu)"
@@ -1152,6 +1153,7 @@ WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 EVENT_LABELS = {
     history.KEY_RIG: "Rig offline",
+    history.KEY_INTERNET: "Internet down",
     history.KEY_PAYOUT: "Payout",
     "proxy": "Proxy offline",
     "cpu": "CPU too hot",
@@ -1235,3 +1237,58 @@ def history_message(report: history.Report) -> str:
         blocks.append(f"<i>Recorded since {report.since:%d.%m.}</i>")
     blocks.append(updated_line())
     return "\n\n".join(blocks)
+
+
+# --- Reports -----------------------------------------------------------------------
+
+
+def internet_back(period: str) -> str:
+    """Sent once the connection works again."""
+    return f"{verdict(constants.GREEN_CIRCLE, 'Internet is back')}\nIt was down for {period}"
+
+
+def weekly_message(week: history.Weekly) -> str:
+    """The weekly summary."""
+    dot = constants.ORANGE_CIRCLE if week.outage_count else constants.GREEN_CIRCLE
+    rows = []
+    if week.khs is None:
+        rows.append(("Hashrate", "not recorded"))
+    else:
+        change = ""
+        if week.previous_khs:
+            change = f" ({(week.khs / week.previous_khs - 1) * 100:+.0f} %)"
+        rows.append(("Hashrate", f"{week.khs:.2f} kH/s{change}"))
+    for label, row in (("Best", week.best), ("Lowest", week.lowest)):
+        if row is not None:
+            rows.append((label, f"{row.khs:.2f} kH/s on {WEEKDAYS[row.first.weekday()]}"))
+    if week.outage_count:
+        rows.append(("Outages", f"{week.outage_count} · {short_duration(week.outage_secs)}"))
+        if week.outage_count > 1:
+            rows.append(("Longest", short_duration(week.longest_secs)))
+    else:
+        rows.append(("Outages", "none"))
+    rows.append(
+        ("Payouts", f"{week.payouts} · {week.paid_xmr:.5f} XMR" if week.payouts else "none")
+    )
+    if week.restarts:
+        rows.append(("Restarts", f"{week.restarts} automatic"))
+    note = "Every event: /history"
+    if week.previous_khs and week.khs is not None:
+        note = f"In brackets: compared with the week before. {note}"
+    return (
+        f"{verdict(dot, f'Week {week.first:%d.%m.}–{week.last:%d.%m.}')}\n"
+        f"{_rows(rows)}\n<i>{note}</i>"
+    )
+
+
+def reports_message(*, internet: bool, weekly: bool, day: int, at: tuple[int, int]) -> str:
+    """/settings, Reports."""
+    when = f"{WEEKDAY_NAMES[day]} {at[0]:02d}:{at[1]:02d}" if weekly else "off"
+    rows = [("Internet outages", "on" if internet else "off"), ("Weekly summary", when)]
+    return (
+        f"{section('Reports', rows, 18)}\n"
+        "<b>Internet outages</b>: a message when the connection is back, with how long "
+        "it was down\n"
+        "<b>Weekly summary</b>: hashrate, outages and payouts of the last 7 days. Pick the "
+        "day below; the time is WeeklySummaryTime in config.ini."
+    )

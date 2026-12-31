@@ -61,10 +61,7 @@ def parse_period(text: str) -> int:
 def content(context: ContextTypes.DEFAULT_TYPE, argument: str = ""):
     """The /history message and its buttons."""
     days = parse_period(argument)
-    ongoing = [
-        history.Event(key, item.opened_at)
-        for key, item in incidents.get(context.bot_data).open.items()
-    ]
+    ongoing = incidents.ongoing(context.bot_data)
     found = history.report(historylog.get(context.bot_data), ongoing, days, time.time())
     return [formatting.history_message(found)], keyboards.history_menu(days)
 

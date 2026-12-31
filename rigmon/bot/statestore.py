@@ -113,7 +113,7 @@ def supervisor_state(bot_data: dict) -> SupervisorState:
 
 
 def reset_state(bot_data: dict) -> None:
-    """Discard saved state and start clean. Used by /resetstate."""
+    """Discard saved state and start clean. Used by /debug."""
     rig_state = bot_data.get(STATE_KEY)
     if rig_state is not None and rig_state.settings.home is not None:
         persistence.clear(rig_state.settings.home)

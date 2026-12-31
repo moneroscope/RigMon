@@ -32,7 +32,14 @@ READING_INTERVAL_SECS = 600
 # Shorter gaps are a normal restart of the bot, not an outage.
 OFFLINE_GAP_SECS = 300
 
+# A shorter loss of the internet is not worth a message: three failed checks,
+# one a minute.
+INTERNET_MIN_CHECKS = 3
+# How late a weekly summary may still be sent.
+SUMMARY_GRACE_SECS = 86_400
+
 KEY_RIG = "rig"
+KEY_INTERNET = "internet"
 KEY_PAYOUT = "payout"
 PREFIX_MINER = "miner:"
 PREFIX_RESTARTED = "restarted:"
@@ -51,7 +58,7 @@ class Event:
     @property
     def is_outage(self) -> bool:
         """Whether something that should be mining was offline."""
-        return self.key in (KEY_RIG, "proxy") or self.key.startswith(PREFIX_MINER)
+        return self.key in (KEY_RIG, KEY_INTERNET, "proxy") or self.key.startswith(PREFIX_MINER)
 
 
 @dataclass
@@ -62,15 +69,43 @@ class History:
     since: float | None = None
     last_seen: float | None = None
     last_reading: float = 0.0
+    last_summary: float | None = None
+    # The internet outage going on now, and those you have not been told about.
+    offline_since: float | None = None
+    offline_checks: int = 0
+    unreported: list[tuple[float, float]] = field(default_factory=list)
 
     def beat(self, now: float) -> None:
         """Note that the bot is alive, and any gap since it last was."""
         if self.since is None:
             self.since = now
         if self.last_seen is not None and now - self.last_seen >= OFFLINE_GAP_SECS:
+            # Nobody knows how the internet was while the bot was not running.
+            self._end_internet(self.last_seen)
             self.add(Event(KEY_RIG, self.last_seen, now))
         self.last_seen = now
         self.prune(now)
+
+    def note_internet(self, online: bool, now: float) -> None:
+        """Add one check of the connection."""
+        if online:
+            self._end_internet(now)
+            return
+        if self.offline_since is None:
+            self.offline_since = now
+        self.offline_checks += 1
+
+    def _end_internet(self, end: float) -> None:
+        start, checks = self.offline_since, self.offline_checks
+        self.offline_since, self.offline_checks = None, 0
+        if start is not None and checks >= INTERNET_MIN_CHECKS and end > start:
+            self.add(Event(KEY_INTERNET, start, end))
+            self.unreported.append((start, end))
+
+    def forget_internet(self) -> None:
+        """The check was switched off."""
+        self.offline_since, self.offline_checks = None, 0
+        self.unreported.clear()
 
     def reading_due(self, now: float) -> bool:
         # A little early is fine: a check every minute never lands exactly.
@@ -104,6 +139,10 @@ class History:
             "since": self.since,
             "last_seen": self.last_seen,
             "last_reading": self.last_reading,
+            "last_summary": self.last_summary,
+            "offline_since": self.offline_since,
+            "offline_checks": self.offline_checks,
+            "unreported": [list(item) for item in self.unreported],
         }
 
     @classmethod
@@ -130,11 +169,20 @@ class History:
                 )
             except (TypeError, ValueError):
                 continue
-        for name in ("since", "last_seen"):
+        for name in ("since", "last_seen", "last_summary", "offline_since"):
             if isinstance(payload.get(name), (int, float)):
                 setattr(restored, name, float(payload[name]))
         if isinstance(payload.get("last_reading"), (int, float)):
             restored.last_reading = float(payload["last_reading"])
+        if restored.offline_since is not None and isinstance(payload.get("offline_checks"), int):
+            restored.offline_checks = payload["offline_checks"]
+        unreported = payload.get("unreported")
+        for raw in unreported if isinstance(unreported, list) else ():
+            try:
+                start, end = raw
+                restored.unreported.append((float(start), float(end)))
+            except (TypeError, ValueError):
+                continue
         return restored
 
 
@@ -240,4 +288,69 @@ def report(history: History, ongoing: list[Event], days: int, now: float) -> Rep
             reverse=True,
         ),
         since=recorded if recorded > first else None,
+    )
+
+
+# --- The weekly summary ---------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Weekly:
+    """The last seven days in a few figures."""
+
+    first: date
+    last: date
+    khs: float | None
+    previous_khs: float | None  # The seven days before, when recorded.
+    best: Row | None
+    lowest: Row | None
+    outage_count: int
+    outage_secs: float
+    longest_secs: float
+    payouts: int
+    paid_xmr: float
+    restarts: int
+
+
+def summary_due(last_sent: float, now: float, weekday: int, at: tuple[int, int]) -> bool:
+    """Whether the latest scheduled moment has passed without a summary."""
+    today = datetime.fromtimestamp(now)
+    day = today.date() - timedelta(days=(today.weekday() - weekday) % 7)
+    moment = datetime.combine(day, time(*at)).timestamp()
+    if moment > now:
+        moment = datetime.combine(day - timedelta(days=7), time(*at)).timestamp()
+    return last_sent < moment and now - moment < SUMMARY_GRACE_SECS
+
+
+def _average(history: History, last: date, days: int) -> float | None:
+    readings = [
+        history.days.get((last - timedelta(days=offset)).isoformat(), (0.0, 0))
+        for offset in range(days)
+    ]
+    count = sum(item[1] for item in readings)
+    return sum(item[0] for item in readings) / count if count else None
+
+
+def weekly(history: History, ongoing: list[Event], now: float) -> Weekly:
+    """Today and the six days before it."""
+    found = report(history, ongoing, 7, now)
+    today = datetime.fromtimestamp(now).date()
+    measured = sorted((row for row in found.rows if row.khs is not None), key=lambda r: r.khs)
+    outages = merge_outages(
+        [*history.events, *ongoing], _midnight(today - timedelta(days=6)), now
+    )
+    paid = [item for item in found.events if item.key == KEY_PAYOUT]
+    return Weekly(
+        first=found.rows[-1].first,
+        last=today,
+        khs=_average(history, today, 7),
+        previous_khs=_average(history, today - timedelta(days=7), 7),
+        best=measured[-1] if len(measured) > 1 else None,
+        lowest=measured[0] if len(measured) > 1 else None,
+        outage_count=found.outage_count,
+        outage_secs=found.outage_secs,
+        longest_secs=max((end - start for start, end in outages), default=0.0),
+        payouts=len(paid),
+        paid_xmr=sum(item.value or 0.0 for item in paid),
+        restarts=sum(item.key.startswith(PREFIX_RESTARTED) for item in found.events),
     )

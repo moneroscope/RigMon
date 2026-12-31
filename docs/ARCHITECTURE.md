@@ -82,7 +82,8 @@ started, or not mining. It is how a dead rig gets noticed at all.
 
 **`bot/historylog.py`** records what `/history` shows. `incidents.py` calls it when a
 problem ends, the supervisor and the payout check when they act, and a job of its own
-notes every minute that the bot is alive and every 10 minutes the hashrate. The file is
+notes every minute that the bot is alive and every 10 minutes the hashrate. The reports job
+(`handlers/reports.py`) adds internet outages and sends the weekly summary from the same data. The file is
 separate from the state file, which is discarded after six hours.
 
 **`bot/statestore.py`** persists watcher, alarm, supervisor and payout state as JSON

@@ -22,6 +22,7 @@ import time
 from dataclasses import dataclass, field
 
 from rigmon.bot import formatting, guards, historylog
+from rigmon.services import history
 
 INCIDENTS_KEY = "incidents"
 
@@ -82,6 +83,11 @@ def get(bot_data: dict) -> Incidents:
     return current
 
 
+def ongoing(bot_data: dict) -> list[history.Event]:
+    """The open problems, as /history and the weekly summary count them."""
+    return [history.Event(key, item.opened_at) for key, item in get(bot_data).open.items()]
+
+
 def discard(bot_data: dict, key: str) -> None:
     """Forget one incident, leaving its message as it is.
 
@@ -98,7 +104,7 @@ def discard_group(bot_data: dict, prefix: str) -> None:
         discard(bot_data, key)
 
 
-def _period(start: float, end: float) -> str:
+def period(start: float, end: float) -> str:
     """'4 min · 03:12-03:16', with dates when it crossed midnight."""
     first, last = time.localtime(start), time.localtime(end)
     pattern = "%H:%M" if first[:3] == last[:3] else "%d.%m. %H:%M"
@@ -152,5 +158,5 @@ async def resolve(context, chat_id: int, key: str, text: str) -> None:
     incident = get(context.bot_data).open.pop(key, None)
     if incident is not None:
         historylog.record(context.bot_data, key, start=incident.opened_at)
-        text += f"\n<i>{_period(incident.opened_at, time.time())}</i>"
+        text += f"\n<i>{period(incident.opened_at, time.time())}</i>"
     await _rewrite(context, chat_id, incident, text)

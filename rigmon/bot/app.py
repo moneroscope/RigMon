@@ -38,6 +38,7 @@ from rigmon.bot.handlers import live as live_handlers
 from rigmon.bot.handlers import payouts as payout_handlers
 from rigmon.bot.handlers import poolguard as poolguard_handlers
 from rigmon.bot.handlers import processes as proc_handlers
+from rigmon.bot.handlers import reports as report_handlers
 from rigmon.bot.handlers import settings as settings_handlers
 from rigmon.bot.handlers import supervisor as supervisor_handlers
 from rigmon.bot.handlers import updater as updater_handlers
@@ -71,7 +72,7 @@ MENU_COMMANDS: list[tuple[str, object, str]] = [
     ("proc", proc_handlers.proc_menu, "Start, stop and restart programs"),
     ("watcher", watcher_handlers.watcher_menu, "Which miners to monitor"),
     ("updater", updater_handlers.updater_menu, "Update or roll back a program"),
-    ("settings", settings_handlers.settings_menu, "API access, alerts, check intervals"),
+    ("settings", settings_handlers.settings_menu, "API access, alerts, intervals, reports"),
     ("power", admin.power_menu, "Shut down or restart the rig"),
     ("debug", diagnostics.debug_menu, "Log, sensors, reset state"),
 ]
@@ -179,6 +180,7 @@ def build(settings: Settings) -> Application:
     heartbeat_handlers.schedule(application)
     poolguard_handlers.schedule(application)
     history_handlers.schedule(application)
+    report_handlers.schedule(application)
     return application
 
 

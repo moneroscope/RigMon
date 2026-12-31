@@ -1,4 +1,4 @@
-"""/settings — one place for API access, alert thresholds and job intervals.
+"""/settings — one place for API access, alert thresholds, job intervals and reports.
 
 These were three top-level commands (`/api`, `/alerts`, `/interval`) doing the
 same kind of thing. They are one menu now. The old commands still work as
@@ -14,7 +14,7 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from rigmon.bot import formatting, guards, keyboards
-from rigmon.bot.handlers import admin
+from rigmon.bot.handlers import admin, reports
 from rigmon.bot.handlers import alerts as alert_handlers
 from rigmon.bot.handlers import intervals as interval_handlers
 from rigmon.bot.state import get_state
@@ -27,7 +27,8 @@ def _menu_body() -> str:
         f"{formatting.title('Settings')}\n\n"
         "<b>API access</b>: only this rig can reach the xmrig-proxy API, or everyone\n"
         "<b>Alert thresholds</b>: when a temperature is reported\n"
-        "<b>Check intervals</b>: how often miners and alerts are checked"
+        "<b>Check intervals</b>: how often miners and alerts are checked\n"
+        "<b>Reports</b>: internet outages and the weekly summary"
     )
 
 
@@ -70,6 +71,17 @@ async def on_settings_callback(update: Update, context: ContextTypes.DEFAULT_TYP
     if action == "alerts":
         body = alert_handlers.thresholds_body(get_state(context).settings)
         await guards.edit(query, context, body, reply_markup=keyboards.settings_back())
+        return
+
+    if action == "reports":
+        body, markup = reports.menu(context)
+        await guards.edit(query, context, body, reply_markup=markup)
+        return
+
+    if action == "rep":
+        name, value = [*parts[2:4], "", ""][:2]
+        body, markup = await reports.on_button(context, name, value)
+        await guards.edit(query, context, body, reply_markup=markup)
         return
 
     if action == "intervals":

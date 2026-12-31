@@ -87,7 +87,7 @@ since it cannot be accidentally copied along with the folder:
 | `/proc` | Which programs run; start, stop and restart monerod, p2pool, xmrig-proxy and xmrig |
 | `/watcher` | Which miners you monitor and whether they are online; turn monitoring on or off, add and remove miners |
 | `/updater` | Installed versions; update a program — shows the exact GitHub version before installing — or roll back |
-| `/settings` | API access, alert thresholds, check intervals |
+| `/settings` | API access, alert thresholds, check intervals, and reports: internet outages and the weekly summary |
 | `/power` | Shut down or restart the rig, or abort a pending one |
 | `/debug` | Recent log, sensor report, reset saved state |
 
@@ -98,7 +98,7 @@ startup. Everything below still works but stays out of the menu:
 |---|---|
 | `/n` `/s` | The node part of `/rig`, or everything but the node |
 | `/a` `/o` | Only the online or only the offline miners of `/miners` |
-| `/api` `/alerts` `/interval` | The three `/settings` sections. `/alerts` adds the current alert state and automatic restarts |
+| `/api` `/alerts` `/interval` | Three of the `/settings` sections. `/alerts` adds the current alert state and automatic restarts |
 | `/log 50` | The last log lines, as many as you ask for |
 | `/cancel_power` | Abort a shutdown or restart that is counting down |
 | `/watch NAME` `/unwatch NAME` | Monitor a miner, or stop monitoring it |
@@ -398,7 +398,7 @@ rigmon/
   services/            proxy_api, moneroocean, price, earnings,
                        updater, processes, sensors, temperature,
                        health, alerts, supervisor, forecast, payouts,
-                       heartbeat, poolguard, node, history
+                       heartbeat, poolguard, node, history, connectivity
   bot/
     app.py             handler wiring and the command table
     guards.py          authorisation, message delivery, splitting
@@ -413,7 +413,7 @@ rigmon/
     handlers/          status, stats, admin, processes, updater,
                        watcher, alerts, settings, intervals,
                        diagnostics, supervisor, home, live, views, payouts,
-                       heartbeat, poolguard, history
+                       heartbeat, poolguard, history, reports
 tests/                 no network, hardware or config needed
 tools/                 build_release.ps1
 ```

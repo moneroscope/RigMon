@@ -2,6 +2,19 @@
 
 Versions are `MAJOR.MINOR.PATCH`.
 
+## 5.19.0
+
+- **Internet outages.** The bot checks the connection once a minute. After an
+  outage of about 3 minutes or longer, a silent message says how long it lasted,
+  and `/history` lists it.
+- **Weekly summary**: average hashrate and the change from the week before, best
+  and lowest day, outages, payouts and automatic restarts. Sent silently, by
+  default on Sunday at 18:00.
+- Both can be switched on and off, and the day chosen, under **Reports** in
+  `/settings` or in the new `[Reports]` section of `config.ini`. Without that
+  section, both are on.
+- Fix: three hints still named the removed `/sensors` and `/resetstate`.
+
 ## 5.18.0
 
 - **`/history`**: outages, hashrate per day and events of the last 7 days, or

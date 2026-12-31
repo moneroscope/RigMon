@@ -134,7 +134,7 @@ def load(home: Path) -> dict[str, Any]:
 
 
 def clear(home: Path) -> None:
-    """Delete the state file. Used by /resetstate."""
+    """Delete the state file. Used by /debug."""
     target = state_path(home)
     try:
         target.unlink(missing_ok=True)

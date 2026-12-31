@@ -166,9 +166,30 @@ each miner.
 To start again from the current pools, stop the bot, delete
 `pool_baseline.json` and start it.
 
+### `[Reports]`
+
+Both can also be switched, and the day chosen, under **Reports** in `/settings`.
+That works at once; a change in the file needs a restart.
+
+| Key | Required | Description |
+|---|---|---|
+| `InternetAlerts` | no (True) | After an internet outage of about 3 minutes or longer, a silent message says how long the connection was down, and `/history` lists it. `False` stops the check. |
+| `WeeklySummary` | no (True) | Send a silent summary of the last 7 days: average hashrate and the change from the week before, best and lowest day, outages, payouts and automatic restarts. |
+| `WeeklySummaryDay` | no (Sunday) | A weekday in English, in full or as three letters. |
+| `WeeklySummaryTime` | no (18:00) | `HH:MM`, 24 hours, on the rig's clock. |
+
+Once a minute the bot opens a connection to Telegram, and if that fails to
+MoneroOcean and GitHub. Only when none of them can be reached is the internet
+considered down. The message can only arrive once it is back; to hear about an
+outage while it lasts, use `[Heartbeat]`.
+
+If the rig is off at the time of the summary, it is sent when the rig is back,
+up to 24 hours late. The figures come from `/history`.
+
 ### Edits from Telegram keep your comments
 
-`/interval`, `/watcher`, `/watch` and `/unwatch` write to the config files.
+`/interval`, `/settings`, `/watcher`, `/watch` and `/unwatch` write to the config
+files.
 Only the line being changed is touched; every comment, blank line and the
 key order stay as you wrote them, and Windows line endings are kept. A new key
 goes at the end of its section, and a new section at the end of the file.
@@ -296,8 +317,8 @@ nothing to configure. It starts empty and survives updates, restarts and
   just started, or the bot is not running, there is no reading. That time does
   not lower the average; it shows as an outage instead. With the proxy running
   and no miner connected, the reading is 0.
-- **Outages** are times when the rig, xmrig-proxy or a monitored miner was
-  offline. Overlapping ones count once. "Rig offline" means the bot was not
+- **Outages** are times when the rig, its internet connection, xmrig-proxy or a
+  monitored miner was offline. Overlapping ones count once. "Rig offline" means the bot was not
   running for 5 minutes or longer, whatever the reason.
 - The start and end times are those of the alerts. Miners appear only while
   the watcher is on, the proxy only while `[Alerts]` is enabled, payouts only

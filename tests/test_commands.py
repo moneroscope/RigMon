@@ -7,6 +7,9 @@ else registered but hidden.
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import pytest
 
 from rigmon.bot import app, keyboards
@@ -202,3 +205,17 @@ def test_every_callback_namespace_has_a_registered_handler():
     for markup in markups:
         for data in _callbacks(markup):
             assert data.split(":")[0] in registered, data
+
+
+def test_nothing_tells_you_to_use_a_removed_command():
+    root = Path(__file__).resolve().parent.parent
+    removed = r"(?<![\w/.\\>])/(stats|rollback|sensors|resetstate|turn_off_rig|restart_rig)\b(?![/\\])"
+    files = [*root.glob("rigmon/**/*.py"), *root.glob("docs/*.md"), *root.glob("*.example")]
+    found = [
+        f"{path.name}:{number}"
+        for path in [*files, root / "README.md"]
+        if path.name != "moneroocean.py"  # Its web addresses end in /stats.
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if re.search(removed, line)
+    ]
+    assert not found

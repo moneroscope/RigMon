@@ -172,6 +172,9 @@ class AlertSettings:
         return self
 
 
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
 SUPERVISABLE = ("xmrig-proxy", "xmrig")
 
 
@@ -248,6 +251,11 @@ class Settings:
     # Alert when xmrig-proxy's wallet or pool differs from the approved one.
     pool_guard: bool = True
     pool_guard_check_secs: int = 60
+    # Tell you about an internet outage once it is over.
+    internet_alerts: bool = True
+    weekly_summary: bool = True
+    weekly_day: int = 6  # Monday is 0.
+    weekly_time: tuple[int, int] = (18, 0)
 
     @property
     def localhost_url(self) -> str:
@@ -613,7 +621,33 @@ def load() -> Settings:
         pool_guard_check_secs=max(
             30, ini.read_int(MAIN_CONFIG, "WalletGuard", "CheckIntervalSecs", 60)
         ),
+        internet_alerts=ini.read_bool(MAIN_CONFIG, "Reports", "InternetAlerts", True),
+        weekly_summary=ini.read_bool(MAIN_CONFIG, "Reports", "WeeklySummary", True),
+        weekly_day=_weekday(_get("Reports", "WeeklySummaryDay")),
+        weekly_time=_time_of_day(_get("Reports", "WeeklySummaryTime")),
     )
+
+
+def _weekday(raw: str | None) -> int:
+    """6 for "Sunday" or "sun". A typo must not keep the bot from starting."""
+    text = (raw or "").strip().lower()
+    for index, name in enumerate(WEEKDAYS):
+        if len(text) >= 3 and name.lower().startswith(text):
+            return index
+    if text:
+        logger.warning("[Reports] WeeklySummaryDay %r is not a weekday; using Sunday", raw)
+    return 6
+
+
+def _time_of_day(raw: str | None) -> tuple[int, int]:
+    """(18, 0) for "18:00"."""
+    text = (raw or "").strip()
+    match = re.fullmatch(r"(\d{1,2}):(\d{2})", text)
+    if match and int(match[1]) < 24 and int(match[2]) < 60:
+        return int(match[1]), int(match[2])
+    if text:
+        logger.warning("[Reports] WeeklySummaryTime %r is not a time; using 18:00", raw)
+    return 18, 0
 
 
 def _heartbeat_url() -> str:
