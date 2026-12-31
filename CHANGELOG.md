@@ -2,6 +2,18 @@
 
 Versions are `MAJOR.MINOR.PATCH`.
 
+## 6.1.1
+
+- **License.** RigMon is now free software under the GNU GPL, version 3. See
+  [LICENSE](LICENSE).
+- Fixed: `/live` could log a *Rejected update* warning about the bot's own
+  "pinned a message" notice.
+- New: [SECURITY.md](SECURITY.md), on reporting a security problem and what to do
+  when a secret leaks, and forms for bug reports and ideas.
+- The picture in the README is now two larger ones that are easier to read.
+
+No setting has to be changed when updating from 6.1.0.
+
 ## 6.1.0
 
 - **Backup pool.** When xmrig-proxy moves to its next pool, you get one message,
