@@ -484,3 +484,12 @@ rigmon/
 tests/                 no network, hardware or config needed
 tools/                 build_release.ps1
 ```
+
+## License
+
+Copyright (C) 2026 moneroscope
+
+RigMon is free software under the
+[GNU General Public License, version 3](LICENSE). You may use, study, change and
+share it. If you share it, changed or as part of another program, that program must
+be under the same license, with its source code. There is no warranty.
