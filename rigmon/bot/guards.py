@@ -161,6 +161,9 @@ def make_gate(telegram_id: int):
         user = update.effective_user
         if user is not None and user.id == telegram_id:
             return
+        if user is not None and user.id == getattr(context.bot, "id", None):
+            # Telegram's "pinned a message" notice, when /live pins its message.
+            raise ApplicationHandlerStop
         logger.warning(
             "Rejected update from user_id=%s username=%s",
             getattr(user, "id", "unknown"),
