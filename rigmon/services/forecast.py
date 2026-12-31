@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 
 SECONDS_PER_DAY = 86_400
 # Monero's tail emission, in force since 2022: every block pays at least this.
@@ -156,13 +155,6 @@ def target(amount_xmr: float, rate: Rate, current_total_xmr: float | None) -> Ta
         remaining = amount_xmr - current_total_xmr
         days_to_total = max(0.0, remaining / rate.daily_xmr)
     return Target(amount_xmr, days_to_mine, days_to_total, current_total_xmr)
-
-
-def eta(days: float, now: datetime | None = None) -> datetime | None:
-    """The date ``days`` from now, or None when it is unreasonably far off."""
-    if days > 365 * 200:
-        return None
-    return (now or datetime.now()) + timedelta(days=days)
 
 
 def describe_duration(days: float) -> str:

@@ -1,18 +1,19 @@
-"""/earnings — payouts and pool statistics, with /stats as a shortcut.
+"""/earnings and /forecast.
 
-Previously two commands hitting the same MoneroOcean endpoints separately.
-One fetch now serves both views.
+/earnings and /forecast calculate from the same sources, so the income they
+show always agrees.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import dataclass
 
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from rigmon.bot import formatting, guards
+from rigmon.bot import formatting, guards, keyboards
 from rigmon.bot.state import get_state
 from rigmon.services import earnings as earnings_service
 from rigmon.services import forecast as forecast_service
@@ -21,42 +22,68 @@ from rigmon.services import moneroocean, price, proxy_api
 logger = logging.getLogger(__name__)
 
 
-async def _render(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE,
-    *,
-    show_money: bool,
-    show_pool: bool,
-) -> None:
-    settings = get_state(context).settings
+# Refreshable views in this module, by the name the Refresh button carries.
+EARNINGS_VIEW = "earnings"
+# Its button also carries the amount, as in "forecast:5.325".
+FORECAST_VIEW = "forecast"
 
-    raw, overall, per_miner, eur = await asyncio.gather(
-        moneroocean.get_raw_stats(settings),
-        moneroocean.get_overall_stats(settings),
-        moneroocean.get_per_miner_stats(settings),
-        price.get_monero_price_eur(),
-    )
-    record = earnings_service.compute(raw, eur)
 
-    message = formatting.earnings_view(
-        record, overall, per_miner, show_money=show_money, show_pool=show_pool
+@dataclass(frozen=True)
+class _Sources:
+    """Everything /earnings and /forecast calculate from."""
+
+    record: earnings_service.Earnings | None
+    rate: forecast_service.Rate | None
+    price_eur: float | None
+    raw: dict | None
+    # Averaging window of the proxy hashrate, such as "24-hour".
+    window: str
+    inputs: dict[str, str]
+
+
+async def earnings_content(context: ContextTypes.DEFAULT_TYPE) -> list[str]:
+    """Ready-to-send messages for /earnings."""
+    state = get_state(context)
+    settings = state.settings
+    sources, miners = await asyncio.gather(
+        _load(state), moneroocean.get_miner_hashrates(settings)
     )
-    if show_pool and not settings.moneroocean_miners:
-        message += (
-            "\n\n<i>No per-miner names configured. "
-            "Add them under [MoneroOcean] Miners in config.ini.</i>"
-        )
-    await guards.send(update, context, message)
+    return formatting.earnings_messages(
+        sources.record,
+        sources.rate,
+        sources.price_eur,
+        basis=_basis(sources),
+        missing={
+            name: value.removeprefix("missing: ")
+            for name, value in sources.inputs.items()
+            if value.startswith("missing: ")
+        },
+        miners=miners,
+        shares=moneroocean.shares(sources.raw),
+    )
+
+
+def _basis(sources: _Sources) -> str:
+    """One line saying what the expected income is calculated from."""
+    rate = sources.rate
+    if rate is None:
+        return ""
+    if rate.source == forecast_service.SOURCE_REALISED:
+        return "From what the pool has credited so far"
+    speed = f"At {(rate.hashrate_hs or 0) / 1000:.2f} kH/s"
+    if rate.source == forecast_service.SOURCE_PROXY:
+        return f"{speed}, {sources.window} average"
+    return f"{speed}, reported by the pool"
 
 
 async def earnings(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/earnings — payouts, income estimates and pool statistics."""
-    await _render(update, context, show_money=True, show_pool=True)
-
-
-async def pool_stats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/stats — shortcut to the pool statistics section only."""
-    await _render(update, context, show_money=False, show_pool=True)
+    """/earnings — balance, expected income and the miners at the pool."""
+    await guards.reply(
+        update,
+        context,
+        await earnings_content(context),
+        reply_markup=keyboards.refresh_button(EARNINGS_VIEW),
+    )
 
 
 FORECAST_USAGE = (
@@ -66,16 +93,45 @@ FORECAST_USAGE = (
 )
 
 
+async def forecast_content(context: ContextTypes.DEFAULT_TYPE, amount: float | None) -> str:
+    """The /forecast message, with a target when there is an amount."""
+    sources = await _load(get_state(context))
+    goal = None
+    if sources.rate is not None and amount is not None:
+        record = sources.record
+        goal = forecast_service.target(
+            amount, sources.rate, record.total_xmr if record else None
+        )
+    return formatting.forecast_message(
+        sources.rate,
+        sources.price_eur,
+        basis=_basis(sources),
+        goal=goal,
+        inputs=sources.inputs,
+    )
+
+
 async def forecast(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/forecast [amount] — expected earnings, and the date an amount is reached."""
-    goal_amount = None
+    """/forecast [amount] — expected income, and how long an amount takes."""
+    amount = None
+    view = FORECAST_VIEW
     if context.args:
-        goal_amount = forecast_service.parse_amount(" ".join(context.args))
-        if goal_amount is None:
+        amount = forecast_service.parse_amount(" ".join(context.args))
+        if amount is None:
             await guards.send(update, context, FORECAST_USAGE)
             return
+        # Refresh keeps the amount.
+        view += f":{amount:.12g}"
+    await guards.reply(
+        update,
+        context,
+        await forecast_content(context, amount),
+        reply_markup=keyboards.refresh_button(view),
+    )
 
-    state = get_state(context)
+
+async def _load(state) -> _Sources:
+    """Fetch it all at once and work out the best available rate."""
     settings = state.settings
     summary, node, raw, network, eur = await asyncio.gather(
         proxy_api.fetch_summary(state),
@@ -86,15 +142,12 @@ async def forecast(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
     record = earnings_service.compute(raw, eur)
-    proxy_hs = _proxy_hashrate_hs(summary)
+    proxy_hs, window = _proxy_hashrate(summary)
     pool_hs = forecast_service.hashrate_from_pool(raw)
     node_difficulty = node.difficulty if node else None
     pool_difficulty = forecast_service.difficulty_from(network)
     # Your own node first; MoneroOcean's view of the network otherwise.
     difficulty = node_difficulty or pool_difficulty
-    difficulty_source = (
-        "your node" if node_difficulty else "MoneroOcean" if pool_difficulty else ""
-    )
 
     rate = forecast_service.choose_rate(
         proxy_hashrate_hs=proxy_hs,
@@ -118,24 +171,13 @@ async def forecast(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "; ".join(f"{name}: {value}" for name, value in inputs.items()),
         f"{rate.daily_xmr:.6f} XMR/day from {rate.source}" if rate else "none",
     )
-
-    goal = None
-    if rate is not None and goal_amount is not None:
-        goal = forecast_service.target(
-            goal_amount, rate, record.total_xmr if record else None
-        )
-
-    await guards.send(
-        update,
-        context,
-        formatting.forecast_message(
-            rate,
-            eur,
-            goal=goal,
-            unpaid_xmr=record.due_xmr if record else None,
-            difficulty_source=difficulty_source,
-            inputs=inputs,
-        ),
+    return _Sources(
+        record=record,
+        rate=rate,
+        price_eur=eur,
+        raw=raw,
+        window=window,
+        inputs=inputs,
     )
 
 
@@ -181,21 +223,21 @@ def _describe_inputs(
     }
 
 
-def _proxy_hashrate_hs(summary) -> float | None:
-    """The steadiest available proxy hashrate, in H/s.
+def _proxy_hashrate(summary) -> tuple[float | None, str]:
+    """The steadiest available proxy hashrate in H/s, and its window.
 
     The 24-hour average smooths out restarts; fall back to shorter windows
     only when the proxy has not been up long enough to report it.
     """
     if summary is None:
-        return None
-    for khs in (
-        summary.hashrate_24h,
-        summary.hashrate_10h,
-        summary.hashrate_1h,
-        summary.hashrate_10m,
-        summary.hashrate_1m,
+        return None, ""
+    for khs, window in (
+        (summary.hashrate_24h, "24-hour"),
+        (summary.hashrate_10h, "10-hour"),
+        (summary.hashrate_1h, "1-hour"),
+        (summary.hashrate_10m, "10-minute"),
+        (summary.hashrate_1m, "1-minute"),
     ):
         if khs and khs > 0:
-            return khs * 1000
-    return None
+            return khs * 1000, window
+    return None, ""

@@ -1,4 +1,4 @@
-"""/proc — start, stop and restart mining processes.
+"""/proc — start, stop and restart the mining programs.
 
 Fills the largest gap in the old bot: if xmrig crashed, there was no way to
 restart it from Telegram short of running a full update, which downloads and
@@ -29,7 +29,7 @@ from rigmon.settings import Settings
 
 logger = logging.getLogger(__name__)
 
-MANAGED = ("p2pool", "monerod", "xmrig", "xmrig-proxy")
+MANAGED = ("monerod", "p2pool", "xmrig-proxy", "xmrig")
 
 # These are launched by the p2pool PowerShell script, not as bare executables.
 SCRIPT_LAUNCHED = frozenset({"p2pool", "monerod"})
@@ -52,33 +52,14 @@ async def _statuses() -> dict[str, bool]:
 def _status_message(
     statuses: dict[str, bool], settings: Settings, held: frozenset[str] = frozenset()
 ) -> str:
-    message = formatting.headline("Processes")
-    supervised = (
-        set(settings.supervisor.processes)
-        if getattr(settings, "supervisor", None) and settings.supervisor.enabled
-        else set()
+    supervisor = getattr(settings, "supervisor", None)
+    return formatting.programs_message(
+        statuses,
+        configured=set(settings.software),
+        supervised=set(supervisor.processes) if supervisor and supervisor.enabled else set(),
+        held=held,
+        can_start_node=_launch_script(settings) is not None,
     )
-    for name, running in statuses.items():
-        circle = constants.GREEN_CIRCLE if running else constants.RED_CIRCLE
-        label = "running" if running else "stopped"
-        message += f"\n{constants.ARROWHEAD} <b>{formatting.esc(name)}</b>: {label} {circle}"
-        if name not in settings.software:
-            message += " <i>(not configured)</i>"
-        elif name in supervised:
-            message += (
-                " <i>(auto-restart paused: stopped here)</i>"
-                if name in held
-                else " <i>(auto-restart on)</i>"
-            )
-
-    script = _launch_script(settings)
-    if script is None:
-        message += (
-            f"\n\n{constants.ORANGE_CIRCLE} <i>No launch script configured, so "
-            "p2pool and monerod cannot be started from here. Set MonerodPackage "
-            "in the [p2pool] section of your updater config.</i>"
-        )
-    return message
 
 
 def _launch_script(settings: Settings):
@@ -87,7 +68,7 @@ def _launch_script(settings: Settings):
 
 
 async def proc_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/proc — show process status with control buttons."""
+    """/proc — which programs run, with buttons to control them."""
     settings = get_state(context).settings
     statuses = await _statuses()
     if update.effective_chat is not None:
@@ -112,7 +93,7 @@ async def on_proc_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    in_time = await guards.acknowledge(query)
 
     parts = query.data.split(":")
     action = parts[1] if len(parts) > 1 else ""
@@ -120,6 +101,10 @@ async def on_proc_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 
     if action == keyboards.CANCEL:
         await guards.edit(query, context, "Cancelled.")
+        return
+
+    if not in_time:
+        await guards.reject_late_press(update, context)
         return
 
     if action == "refresh":
@@ -148,7 +133,7 @@ async def on_proc_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
         return
     is_node = as_unit and software == keyboards.NODE
     if software not in MANAGED and not is_node:
-        await guards.edit(query, context, f"Unknown process: {formatting.esc(software)}")
+        await guards.edit(query, context, f"Unknown program: {formatting.esc(software)}")
         return
 
     window = maintenance.get(context.bot_data)

@@ -1,7 +1,7 @@
 """/live — a pinned status message that keeps itself up to date.
 
 ``/live`` sends the status, pins it, and from then on edits that same message
-every ``IntervalSecs`` (default 60): hashrate, rigs up and down, CPU and VRM
+every ``IntervalSecs`` (default 60): miners online and offline, hashrate, CPU and VRM
 temperature, node sync, unpaid balance and the XMR price. You rarely need to
 type /miners again.
 
@@ -118,7 +118,7 @@ async def content(context: ContextTypes.DEFAULT_TYPE) -> str:
         unpaid_xmr=unpaid,
         price_eur=eur,
     )
-    return f"{body}\n\n{formatting.updated_line()} · every {interval_secs()}s"
+    return f"{body}\n\n{formatting.updated_line()} · {formatting.every(interval_secs())}"
 
 
 # --- The recurring update -----------------------------------------------------
@@ -202,7 +202,7 @@ async def live(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             update,
             context,
             f"{constants.ORANGE_CIRCLE} Live status started but could not be pinned. "
-            f"It still updates every {interval_secs()}s.",
+            f"It still updates {formatting.every(interval_secs())}.",
         )
 
 
@@ -211,7 +211,7 @@ async def on_live_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    await guards.acknowledge(query)
 
     action = query.data.split(":")[1] if ":" in query.data else ""
     where = location()

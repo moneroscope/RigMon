@@ -113,10 +113,10 @@ def test_message_shows_amount_eur_and_total():
         amount_xmr=0.02, total_paid_xmr=1.52, transactions=1, payout_number=11
     )
     text = formatting.payout_message(payout, 150.0)
-    assert "0.020000 XMR" in text
-    assert "3.0€" in text
-    assert "1.520000 XMR" in text
-    assert "228.0€" in text
+    assert "0.02000 XMR" in text
+    assert "3.00 €" in text
+    assert "1.52000 XMR" in text
+    assert "228.00 €" in text
     assert "Payout number:</b> 11" in text
     assert "Payments in this period" not in text
 
@@ -124,7 +124,7 @@ def test_message_shows_amount_eur_and_total():
 def test_message_without_a_price_still_shows_xmr():
     payout = payouts.Payout(amount_xmr=0.5, total_paid_xmr=2.0, transactions=3)
     text = formatting.payout_message(payout, None)
-    assert "0.500000 XMR" in text
+    assert "0.50000 XMR" in text
     assert "€" not in text
     assert "Payments in this period" in text
 
@@ -156,8 +156,8 @@ async def test_the_job_announces_a_payout_after_the_baseline(settings, monkeypat
     await payout_handler.tick(context)
     assert len(context.bot.sent) == 1
     assert "Payout received" in context.bot.sent[0]
-    assert "0.250000 XMR" in context.bot.sent[0]
-    assert "25.0€" in context.bot.sent[0]
+    assert "0.25000 XMR" in context.bot.sent[0]
+    assert "25.00 €" in context.bot.sent[0]
 
 
 @pytest.mark.asyncio

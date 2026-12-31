@@ -1,4 +1,4 @@
-"""The recurring alarm check, and the /alerts status command.
+"""The recurring alarm check, and the text of /alerts.
 
 Wraps the pure state machines in ``services/alerts.py``. As with the watcher,
 the whole body is inside a try/except so one bad tick cannot end monitoring for
@@ -10,12 +10,11 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from telegram import Update
 from telegram.ext import ContextTypes
 
 from rigmon import constants
 from rigmon.bot import formatting, guards, incidents, jobs, maintenance, statestore
-from rigmon.bot.state import STATE_KEY, get_state
+from rigmon.bot.state import STATE_KEY
 from rigmon.bot.statestore import ALERT_STATE_KEY, save_state
 from rigmon.services import alerts, processes, proxy_api, sensors, temperature
 
@@ -129,97 +128,75 @@ def schedule(application) -> None:
     logger.info("Alert job scheduled every %d seconds", config.check_interval_secs)
 
 
+def thresholds_body(settings) -> str:
+    """The alert limits, for the /settings menu."""
+    message = formatting.thresholds(settings.alerts)
+    if not settings.alerts.enabled:
+        message += f"\n{constants.RED_CIRCLE} Alerts are off."
+    return (
+        f"{message}\nA temperature alert ends below Clear. Disk space is checked by "
+        "/health only.\n\n<i>Change them under [Alerts] in config.ini.</i>"
+    )
+
+
 def alerts_body(settings, bot_data: dict) -> str:
-    """Render the alarm status. Shared by /alerts and the /settings menu."""
+    """/alerts: whether alerts are on, the limits, and where things stand now."""
     config = settings.alerts
     state: alerts.AlertState = bot_data.get(ALERT_STATE_KEY, alerts.AlertState())
 
-    message = formatting.headline("Alerts")
-    enabled = (
-        f"Enabled {constants.GREEN_CIRCLE}"
+    def level(current, peak: float | None) -> str:
+        text = current.value
+        return text if peak is None else f"{text}, peak {peak:g} {constants.CELSIUS}"
+
+    first = (
+        formatting.verdict(
+            constants.GREEN_CIRCLE,
+            f"Alerts are on · checked {formatting.every(config.check_interval_secs)}",
+        )
         if config.enabled
-        else f"Disabled {constants.RED_CIRCLE}"
+        else formatting.verdict(constants.RED_CIRCLE, "Alerts are off")
     )
-    message += formatting.field("Status", enabled)
-    message += formatting.field("Check interval", f"{config.check_interval_secs}s")
-
-    message += "\n\n<b><u>Temperature:</u></b>"
-    message += formatting.field("Warn above", f"{config.temp_warn_c} {constants.CELSIUS}")
-    message += formatting.field("Clear below", f"{config.temp_clear_c} {constants.CELSIUS}")
-    message += formatting.field(
-        "Critical above", f"{config.temp_critical_c} {constants.CELSIUS}"
-    )
-    message += formatting.field("Critical action", config.temp_critical_action)
-    message += formatting.field("Current level", state.temp_level.value)
-    if state.peak_temp_c is not None:
-        message += formatting.field(
-            "Peak since start", f"{state.peak_temp_c} {constants.CELSIUS}"
-        )
-
-    message += formatting.field("Sensor", sensors.chosen_sensor() or "auto")
-    message += formatting.field("Library", sensors.library_name() or "not loaded")
-
-    message += "\n\n<b><u>VRM:</u></b>"
-    message += formatting.field("Warn above", f"{config.vrm_warn_c} {constants.CELSIUS}")
-    message += formatting.field("Clear below", f"{config.vrm_clear_c} {constants.CELSIUS}")
-    message += formatting.field(
-        "Critical above", f"{config.vrm_critical_c} {constants.CELSIUS}"
-    )
-    message += formatting.field("Current level", state.vrm_level.value)
-    if state.peak_vrm_c is not None:
-        message += formatting.field(
-            "Peak since start", f"{state.peak_vrm_c} {constants.CELSIUS}"
-        )
+    now = [
+        ("CPU", level(state.temp_level, state.peak_temp_c)),
+        ("VRM", level(state.vrm_level, state.peak_vrm_c)),
+        ("Proxy", "reported offline" if state.proxy_reported_down
+         else f"{state.consecutive_proxy_failures} of "
+              f"{config.proxy_down_after_checks} failed checks"),
+        ("Critical", config.temp_critical_action),
+        ("Sensor", sensors.chosen_sensor() or "auto"),
+        ("Library", sensors.library_name() or "not loaded"),
+    ]
     if settings.cpu_sensor_names:
-        message += formatting.field(
-            "Config override", ", ".join(settings.cpu_sensor_names)
-        )
-
-    message += "\n\n<b><u>Proxy:</u></b>"
-    message += formatting.field("Alert after", f"{config.proxy_down_after_checks} failures")
-    message += formatting.field("Consecutive failures", state.consecutive_proxy_failures)
-    message += formatting.field(
-        "Currently reported down", "yes" if state.proxy_reported_down else "no"
-    )
+        now.append(("Override", ", ".join(settings.cpu_sensor_names)))
+    blocks = [first, formatting.thresholds(config), formatting.section("Now", now)]
 
     supervisor_config = getattr(settings, "supervisor", None)
-    if supervisor_config is not None:
-        message += "\n\n<b><u>Auto-restart:</u></b>"
-        if not supervisor_config.enabled:
-            message += formatting.field("Status", f"Disabled {constants.RED_CIRCLE}")
-            message += "\n<i>Turn on with [Supervisor] Enabled = True in config.ini.</i>"
-        else:
-            supervisor = statestore.supervisor_state(bot_data)
-            message += formatting.field("Status", f"Enabled {constants.GREEN_CIRCLE}")
-            message += formatting.field("Watching", ", ".join(supervisor_config.processes))
-            message += formatting.field(
-                "Limit",
-                f"{supervisor_config.max_restarts} restarts per "
-                f"{supervisor_config.window_secs // 60} min",
-            )
-            if supervisor.held:
-                message += formatting.field(
-                    "Paused (stopped on purpose)", ", ".join(sorted(supervisor.held))
-                )
-            if supervisor.gave_up:
-                message += formatting.field(
-                    "Gave up on", ", ".join(sorted(supervisor.gave_up))
-                )
+    if supervisor_config is not None and not supervisor_config.enabled:
+        blocks.append(
+            f"{formatting.title('Automatic restart')}\n"
+            "Off. Turn it on with [Supervisor] Enabled = True in config.ini."
+        )
+    elif supervisor_config is not None:
+        supervisor = statestore.supervisor_state(bot_data)
+        rows = [
+            ("Programs", ", ".join(supervisor_config.processes)),
+            ("Limit", f"{supervisor_config.max_restarts} restarts in "
+                      f"{formatting.short_duration(supervisor_config.window_secs)}"),
+        ]
+        if supervisor.held:
+            rows.append(("Paused", ", ".join(sorted(supervisor.held))))
+        if supervisor.gave_up:
+            rows.append(("Gave up", ", ".join(sorted(supervisor.gave_up))))
+        blocks.append(formatting.section("Automatic restart", rows))
 
     window = maintenance.get(bot_data)
     if window.busy:
-        message += f"\n\n{constants.ORANGE_CIRCLE} Maintenance running: {formatting.esc(window.label)}"
-    elif window.quiet():
-        message += (
-            f"\n\n{constants.ORANGE_CIRCLE} Monitoring quiet for another "
-            f"{int(window.quiet_remaining())}s after maintenance."
+        blocks.append(
+            f"{constants.ORANGE_CIRCLE} Maintenance running: {formatting.esc(window.label)}"
         )
-    return message
-
-
-async def alerts_status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/alerts — hidden shortcut; the menu route is /settings."""
-    settings = get_state(context).settings
-    message = alerts_body(settings, context.bot_data)
-    message += "\n\n<i>Thresholds live in [Alerts] in config.ini.</i>"
-    await guards.send(update, context, message)
+    elif window.quiet():
+        blocks.append(
+            f"{constants.ORANGE_CIRCLE} Monitoring is quiet for another "
+            f"{int(window.quiet_remaining())} s after maintenance."
+        )
+    return "\n\n".join(blocks)

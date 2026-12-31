@@ -124,7 +124,9 @@ async def on_pool_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    if not await guards.acknowledge(query):
+        await guards.reject_late_press(update, context)
+        return
 
     shown = query.data.split(":")[-1]
     rig_state = get_state(context)

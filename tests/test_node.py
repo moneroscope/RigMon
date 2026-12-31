@@ -321,7 +321,7 @@ async def test_a_failed_stop_does_not_start_a_second_node(settings, calls, statu
 
 async def test_the_menu_shows_one_row_for_the_node(settings, statuses):
     labels = (await press(settings, "proc:refresh")).labels()
-    assert labels[:2] == ["Stop monerod + p2pool", "Restart monerod + p2pool"]
+    assert labels[:2] == ["Stop monerod + p2pool", "Restart"]
     assert "Stop p2pool" not in labels
     assert "Stop xmrig" in labels
 
@@ -336,7 +336,7 @@ async def test_the_node_button_needs_a_configured_script(settings, calls, status
     settings.software["p2pool"] = replace(settings.software["p2pool"], launch_config=None)
     query = await press(settings, f"proc:stop:{keyboards.NODE}")
     assert calls == []
-    assert "Unknown process" in query.last
+    assert "Unknown program" in query.last
 
 
 # --- /power -----------------------------------------------------------------

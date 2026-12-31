@@ -46,39 +46,14 @@ SAFE_MESSAGE_ENTITIES: Final = 90
 #
 # Real characters survive escaping untouched and render identically in both
 # places. Keep it that way: do not reintroduce "&#...;" here.
-RIGHTWARDS_ARROW: Final = "\u2192"          # →
-ARROWHEAD: Final = "\u27a4"                 # ➤
 BULLET: Final = "\u2022"                    # •
 CELSIUS: Final = "\u00b0C"                  # °C
 GREEN_CIRCLE: Final = "\U0001f7e2"          # 🟢
 ORANGE_CIRCLE: Final = "\U0001f7e0"         # 🟠
 RED_CIRCLE: Final = "\U0001f534"            # 🔴
 BLACK_CIRCLE: Final = "\u26ab"              # ⚫
-CHECK_MARK: Final = "\u2705"                # ✅
-CROSS_MARK: Final = "\u274c"                # ❌
 REFRESH: Final = "\U0001f504"               # refresh arrows
 MONEY_BAG: Final = "\U0001f4b0"             # money bag
-
-BOOL_SYMBOL: Final[dict[bool, str]] = {True: CHECK_MARK, False: CROSS_MARK}
-
-# --- Field name mappings ----------------------------------------------------
-NODE_INFO_LABELS: Final[dict[str, str]] = {
-    "adjusted_time": "Time (UTC)",
-    "height": "Height",
-    "mainnet": "Mainnet",
-    "restricted": "Restricted",
-    "status": "Status",
-    "synchronized": "Synchronized",
-}
-
-MINER_INFO_LABELS: Final[dict[str, str]] = {
-    "ip": "IP Address",
-    "miner_id": "ID",
-    "user": "User",
-    "rig_id": "Rig ID",
-    "state": "State",
-    "agent": "Version",
-}
 
 # --- Temperature badge thresholds (degrees Celsius) -------------------------
 # Green at or below GOOD_MAX, orange up to WARN_MAX, red above.
@@ -98,17 +73,6 @@ XMR_PRICE_SOURCES: Final[tuple[tuple[str, str], ...]] = (
 
 # --- MoneroOcean statistic formatting ---------------------------------------
 ATOMIC_UNITS_PER_XMR: Final = 1_000_000_000_000
-
-MONEROOCEAN_FIELDS: Final[tuple[dict[str, object], ...]] = (
-    {"key": "identifer", "label": "Miner Name", "divisor": None, "round": None, "unit": None},
-    {"key": "amtPaid", "label": "XMR Paid", "divisor": ATOMIC_UNITS_PER_XMR, "round": 6, "unit": "XMR"},
-    {"key": "amtDue", "label": "XMR Total Due", "divisor": ATOMIC_UNITS_PER_XMR, "round": 6, "unit": "XMR"},
-    {"key": "txnCount", "label": "Total Payouts (Tx)", "divisor": None, "round": None, "unit": None},
-    {"key": "hash2", "label": "Pay Hashrate", "divisor": 1000, "round": 2, "unit": "KH/s"},
-    {"key": "hash", "label": "Raw Hashrate", "divisor": 1000, "round": 2, "unit": "KH/s"},
-    {"key": "validShares", "label": "Valid Shares", "divisor": None, "round": None, "unit": None},
-    {"key": "invalidShares", "label": "Invalid Shares", "divisor": None, "round": None, "unit": None},
-)
 
 # --- User-facing error text -------------------------------------------------
 ERROR_CONNECTION: Final = (

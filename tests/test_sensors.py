@@ -11,7 +11,6 @@ import pytest
 
 from rigmon.services.sensors import (
     SensorSample,
-    explain_selection,
     is_excluded,
     score_sensor,
     select_temperature,
@@ -157,18 +156,6 @@ def test_maximum_outranks_average():
 def test_scoring_gives_a_human_reason():
     _, reason = score_sensor(cpu("CPU Package", 60.0))
     assert "package" in reason.lower()
-
-
-def test_explain_selection_sorts_best_first():
-    rows = explain_selection(
-        [
-            cpu("CPU Core #1", 60.0),
-            cpu("CPU Package", 65.0),
-            cpu("Distance to TjMax", 30.0),
-        ]
-    )
-    assert rows[0][0] == "CPU Package"
-    assert rows[-1][1] == 0
 
 
 # --- Overrides --------------------------------------------------------------

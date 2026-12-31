@@ -389,6 +389,35 @@ async def unpin(bot, chat_id: int, message_id: int) -> None:
         logger.info("[unpin] %s", exc)
 
 
+async def acknowledge(query) -> bool:
+    """Stop the spinner on a pressed button. False if that did not work.
+
+    Telegram holds button presses while the bot is offline and delivers them
+    all at once afterwards, minutes late. It then refuses the acknowledgement
+    with "query is too old", which used to crash the handler. A network
+    failure counts as well: how old the press is cannot be told then.
+
+    Handlers that only show something can ignore the result. Those that change
+    something must not act on False; see :func:`reject_late_press`.
+    """
+    try:
+        await query.answer()
+        return True
+    except TelegramError as exc:
+        logger.warning("[acknowledge] button press not confirmed: %s", exc)
+        return False
+
+
+async def reject_late_press(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Say that a press was ignored, so nobody waits for it to take effect."""
+    await send(
+        update,
+        context,
+        "That button press reached me late because of a connection problem, so "
+        "I did nothing. Press it again if you still want it.",
+    )
+
+
 async def clear_keyboard(query) -> None:
     """Remove the inline keyboard from the message a button was pressed on.
 

@@ -13,7 +13,6 @@ import logging
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from rigmon import constants
 from rigmon.bot import formatting, guards, keyboards
 from rigmon.bot.handlers import admin
 from rigmon.bot.handlers import alerts as alert_handlers
@@ -24,16 +23,12 @@ logger = logging.getLogger(__name__)
 
 
 def _menu_body() -> str:
-    message = formatting.headline("Settings")
-    message += (
-        f"\n\n{constants.BULLET} <b>API access</b> — expose the xmrig-proxy API "
-        f"beyond the rig, or keep it on loopback"
-        f"\n{constants.BULLET} <b>Alert thresholds</b> — temperature bands and "
-        f"proxy failure tolerance"
-        f"\n{constants.BULLET} <b>Check intervals</b> — how often the watcher and "
-        f"alarms run"
+    return (
+        f"{formatting.title('Settings')}\n\n"
+        "<b>API access</b>: only this rig can reach the xmrig-proxy API, or everyone\n"
+        "<b>Alert thresholds</b>: when a temperature is reported\n"
+        "<b>Check intervals</b>: how often miners and alerts are checked"
     )
-    return message
 
 
 async def settings_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -48,13 +43,17 @@ async def on_settings_callback(update: Update, context: ContextTypes.DEFAULT_TYP
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    in_time = await guards.acknowledge(query)
 
     parts = query.data.split(":")
     action = parts[1] if len(parts) > 1 else ""
 
     if action == keyboards.CANCEL:
         await guards.edit(query, context, "Closed.")
+        return
+
+    if not in_time:
+        await guards.reject_late_press(update, context)
         return
 
     if action == "menu":
@@ -69,15 +68,13 @@ async def on_settings_callback(update: Update, context: ContextTypes.DEFAULT_TYP
         return
 
     if action == "alerts":
-        settings = get_state(context).settings
-        body = alert_handlers.alerts_body(settings, context.bot_data)
-        body += "\n\n<i>Thresholds are edited in [Alerts] in config.ini.</i>"
-        await guards.edit(query, context, body, reply_markup=keyboards.settings_menu()
-        )
+        body = alert_handlers.thresholds_body(get_state(context).settings)
+        await guards.edit(query, context, body, reply_markup=keyboards.settings_back())
         return
 
     if action == "intervals":
-        await guards.edit(query, context, _intervals_body(context), reply_markup=keyboards.interval_jobs_menu(),
+        await guards.edit(query, context, interval_handlers.intervals_body(context),
+            reply_markup=keyboards.interval_jobs_menu(),
         )
         return
 
@@ -89,9 +86,10 @@ async def on_settings_callback(update: Update, context: ContextTypes.DEFAULT_TYP
         settings = get_state(context).settings
         current = interval_handlers.current_interval(job, settings)
         await guards.edit(query, context,
-            f"<b>{formatting.esc(job)}</b> runs every {current}s.\n\n"
-            f"Pick a new interval, or use "
-            f"<code>/interval {formatting.esc(job)} 180</code> for any other value.",
+            f"<b>{interval_handlers.JOB_LABELS[job]}</b>: checked "
+            f"{formatting.every(current)}.\n\n"
+            f"Pick a new interval, or send <code>/interval {job} 180</code> for any "
+            "other number of seconds.",
             reply_markup=keyboards.interval_presets_menu(job),
         )
         return
@@ -116,29 +114,12 @@ async def on_settings_callback(update: Update, context: ContextTypes.DEFAULT_TYP
             )
             return
         applied = interval_handlers.apply_interval(context, job, seconds)
-        symbol = constants.GREEN_CIRCLE if applied else constants.ORANGE_CIRCLE
-        note = "" if applied else " (that job is not currently scheduled)"
+        note = interval_handlers.changed_note(job, seconds, applied)
         await guards.edit(query, context,
-            f"{symbol} <b>{formatting.esc(job)}</b> now runs every {seconds}s"
-            f"{formatting.esc(note)}. Saved to config.",
+            f"{note}\n\n{interval_handlers.intervals_body(context)}",
             reply_markup=keyboards.interval_jobs_menu(),
         )
         return
-
-
-def _intervals_body(context: ContextTypes.DEFAULT_TYPE) -> str:
-    settings = get_state(context).settings
-    message = formatting.headline("Check intervals")
-    for job in interval_handlers.JOBS:
-        scheduled = bool(context.job_queue.get_jobs_by_name(job))
-        value = (
-            f"{interval_handlers.current_interval(job, settings)}s"
-            if scheduled
-            else "not scheduled"
-        )
-        message += formatting.field(job, value)
-    message += "\n\nChanges apply immediately and are written to the config file."
-    return message
 
 
 async def alerts_shortcut(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

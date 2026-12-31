@@ -21,11 +21,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from html import escape
 
 from rigmon import constants
 from rigmon.domain.models import Miner, NodeInfo, RigSummary, WorkerStats
+from rigmon.services import history
 
 
 def esc(value: object) -> str:
@@ -33,14 +34,9 @@ def esc(value: object) -> str:
     return escape(str(value), quote=False)
 
 
-def headline(title: str, status: str = "") -> str:
-    """Section title, with an optional status symbol after the closing bullet.
-
-    The symbol sits outside the bold/underline so it renders as a plain dot
-    rather than an underlined one.
-    """
-    line = f"{constants.BULLET} <u><b>{esc(title)}</b></u> {constants.BULLET}"
-    return f"{line} {status}" if status else line
+def title(text: str) -> str:
+    """The first line of a menu, and of every section."""
+    return f"<b>{esc(text)}</b>"
 
 
 def field(label: str, value: object) -> str:
@@ -122,7 +118,7 @@ class Block:
 
     ``section`` names what the block belongs to, so a message that starts
     mid-section can say so. ``opens_section`` marks the block carrying the
-    section headline, which needs no such label.
+    section title, which needs no such label.
     """
 
     text: str
@@ -207,48 +203,6 @@ def split_preformatted(
     return messages
 
 
-def format_duration(seconds: float) -> str:
-    """Render a second count as 'D Days HH Hours MM Minutes'."""
-    if seconds < 0:
-        return "N/A"
-    total = int(seconds)
-    days, remainder = divmod(total, 86_400)
-    hours, remainder = divmod(remainder, 3600)
-    minutes = remainder // 60
-    return f"{days} Days {hours:02d} Hours {minutes:02d} Minutes"
-
-
-def format_timedelta(delta_seconds: float) -> str:
-    """Render an elapsed period, omitting leading zero units."""
-    total = int(delta_seconds)
-    if total <= 0:
-        return "0 seconds"
-    days, remainder = divmod(total, 86_400)
-    hours, remainder = divmod(remainder, 3600)
-    minutes, seconds = divmod(remainder, 60)
-
-    parts: list[str] = []
-    for value, label in ((days, "days"), (hours, "hours"), (minutes, "minutes"), (seconds, "seconds")):
-        if value > 0 or parts:
-            parts.append(f"{value} {label}")
-    return ", ".join(parts) if parts else "0 seconds"
-
-
-def format_utc(timestamp: int | None) -> str:
-    """Format a Unix timestamp as UTC.
-
-    ``datetime.utcfromtimestamp`` was deprecated in 3.12; this is the
-    timezone-aware replacement.
-    """
-    if timestamp is None:
-        return "N/A"
-    try:
-        moment = datetime.fromtimestamp(int(timestamp), tz=timezone.utc)
-    except (OverflowError, OSError, ValueError):
-        return "N/A"
-    return moment.strftime("%H:%M:%S %d.%m.%Y")
-
-
 def short_duration(seconds: float) -> str:
     """A compact span with its two largest units: '45 s', '12 min', '2 h 5 min',
     '3 d 4 h'. Easier to read at a glance than '2 hours, 5 minutes, 13 seconds'.
@@ -305,44 +259,57 @@ def verdict(dot: str, text: str) -> str:
     return f"{dot} <b>{esc(text)}</b>"
 
 
-def fleet_verdict(workers: list[WorkerStats] | None, now: float | None = None) -> str:
-    """'🟢 5 rigs mining · 18.40 kH/s', '🟠 4 rigs mining · 1 down', or red.
+def fleet_counts(up: int, down: int, hashrate: float = 0.0) -> str:
+    """'3 online · 1 offline · 18.40 kH/s'. Zeros are left out."""
+    text = f"{up} online" if up else "Nothing is mining"
+    if down:
+        text += f" · {down} offline"
+    if up and hashrate > 0:
+        text += f" · {hashrate:.2f} kH/s"
+    return text
 
-    A rig counts as down only if it mined in the last 24 hours; see
+
+def fleet_verdict(workers: list[WorkerStats] | None, now: float | None = None) -> str:
+    """'🟢 5 online · 18.40 kH/s', '🟠 4 online · 1 offline', or red.
+
+    A rig counts as offline only if it mined in the last 24 hours; see
     :func:`recently_down`.
     """
     if workers is None:
-        return verdict(constants.RED_CIRCLE, "xmrig-proxy is not answering")
+        return verdict(constants.RED_CIRCLE, PROXY_DOWN)
     up = [worker for worker in workers if worker.is_online]
     down = recently_down(workers, now)
+    text = fleet_counts(len(up), len(down), sum(worker.hashrate_1m for worker in up))
     if not up:
-        text = "Nothing is mining"
-        if down:
-            text += f" · {len(down)} down"
         return verdict(constants.RED_CIRCLE, text)
-
-    hashrate = sum(worker.hashrate_1m for worker in up)
-    text = f"{len(up)} rig{'s' if len(up) != 1 else ''} mining"
-    if down:
-        text += f" · {len(down)} down"
-    if hashrate > 0:
-        text += f" · {hashrate:.2f} kH/s"
     return verdict(constants.ORANGE_CIRCLE if down else constants.GREEN_CIRCLE, text)
+
+
+# Names listed on the Offline line before the rest become "+2 more".
+MAX_OFFLINE_NAMES = 3
+
+
+def watched_verdict(up: int, offline: list[str], hashrate: float) -> str:
+    """'🟢 Online: 3 · 15.00 kH/s' and, if any are off, '🔴 Offline: 1 · rig-d'.
+
+    For the monitored miners only. A line whose count is zero is left out.
+    """
+    lines = []
+    if up:
+        text = f"Online: {up}"
+        if hashrate > 0:
+            text += f" · {hashrate:.2f} kH/s"
+        lines.append(verdict(constants.GREEN_CIRCLE, text))
+    if offline:
+        names = ", ".join(short_wallet(name) for name in offline[:MAX_OFFLINE_NAMES])
+        if len(offline) > MAX_OFFLINE_NAMES:
+            names += f" +{len(offline) - MAX_OFFLINE_NAMES} more"
+        lines.append(verdict(constants.RED_CIRCLE, f"Offline: {len(offline)} · {names}"))
+    return "\n".join(lines)
 
 
 def bytes_to_gib(value: int) -> float:
     return round(value / (1024**3), 2)
-
-
-def hashrate_line(stats: WorkerStats | RigSummary) -> str:
-    """Render the five hashrate windows on one line."""
-    return (
-        f"\n{constants.RIGHTWARDS_ARROW} <b>1m:</b> {stats.hashrate_1m} kH/s | "
-        f"<b>10m:</b> {stats.hashrate_10m} kH/s | "
-        f"<b>1h:</b> {stats.hashrate_1h} kH/s | "
-        f"<b>10h:</b> {stats.hashrate_10h} kH/s | "
-        f"<b>24h:</b> {stats.hashrate_24h} kH/s"
-    )
 
 
 def temperature_badge(
@@ -373,283 +340,43 @@ def vrm_badge(celsius: float | None) -> str:
     )
 
 
-def ip_line(ip: str) -> str:
-    """Link non-local addresses to a lookup service; hide local ones."""
-    if not ip:
-        return ""
-    if ip == constants.LOCALHOST_IP or ip.startswith(("192.", "10.", "172.")):
-        return ""
-    safe_ip = esc(ip)
-    return f"\n<b>IP Address:</b> <a href='https://whatismyipaddress.com/ip/{safe_ip}'>{safe_ip}</a>"
-
-
 # --- Message bodies ---------------------------------------------------------
-
-def node_info(info: NodeInfo | None, price_eur: float | None) -> str:
-    """Body of the /n command."""
-    message = headline("Node Info")
-    price = f"{price_eur}€" if price_eur is not None else "N/A"
-    message += field("XMR Price", price)
-
-    if info is None:
-        return message + "\n" + constants.ERROR_CONNECTION
-
-    message += field(constants.NODE_INFO_LABELS["height"], info.height)
-    message += field(constants.NODE_INFO_LABELS["adjusted_time"], format_utc(info.adjusted_time))
-    for key, value in (
-        ("mainnet", info.mainnet),
-        ("restricted", info.restricted),
-        ("synchronized", info.synchronized),
-    ):
-        label = constants.NODE_INFO_LABELS[key]
-        if isinstance(value, bool):
-            message += f"\n<b>{esc(label)}:</b> {constants.BOOL_SYMBOL[value]}"
-        else:
-            message += field(label, value)
-
-    if info.status is not None:
-        symbol = constants.CHECK_MARK if str(info.status).upper() == "OK" else esc(info.status)
-        message += f"\n<b>{esc(constants.NODE_INFO_LABELS['status'])}:</b> {symbol}"
-    return message
-
-
-ACTIVE_SECTION = "Active Miners"
-OFFLINE_SECTION = "Offline Miners"
-
-
-def _active_miner_entry(miner: Miner) -> str:
-    """One active miner, complete. Never split across messages."""
-    entry = f"{constants.ARROWHEAD} <b>{esc(miner.display_name)}</b>"
-    entry += ip_line(miner.ip)
-    if miner.user:
-        entry += field(constants.MINER_INFO_LABELS["user"], miner.user)
-    if miner.agent:
-        entry += field(constants.MINER_INFO_LABELS["agent"], miner.agent)
-    if miner.state:
-        entry += field(constants.MINER_INFO_LABELS["state"], miner.state)
-    entry += "\n<b><u>Hashrate:</u></b>" + hashrate_line(miner.stats)
-    entry += "\n<b><u>Shares:</u></b>"
-    entry += (
-        f"\n{constants.RIGHTWARDS_ARROW} <b>Accepted:</b> {miner.stats.accepted} | "
-        f"<b>Rejected:</b> {miner.stats.rejected} | "
-        f"<b>Invalid:</b> {miner.stats.invalid}"
-    )
-    return entry
-
-
-def _offline_worker_entry(worker: WorkerStats) -> str:
-    """One offline worker, complete. Never split across messages."""
-    entry = f"{constants.ARROWHEAD} <b>{esc(worker.name)}</b>"
-    entry += ip_line(worker.ip)
-    entry += field("Last share", last_seen(worker.last_hash))
-    entry += "\n<b><u>Shares:</u></b>"
-    entry += (
-        f"\n{constants.RIGHTWARDS_ARROW} <b>Accepted:</b> {worker.accepted} | "
-        f"<b>Rejected:</b> {worker.rejected} | "
-        f"<b>Invalid:</b> {worker.invalid}"
-    )
-    if worker.hashes:
-        entry += field("Total hashes", f"{worker.hashes:,}")
-    return entry
-
-
-def _section_blocks(title: str, status: str, entries: list[str], empty: str) -> list[Block]:
-    """A headline plus entries, as blocks. The headline rides with the first
-    entry so a section title is never left alone at the bottom of a message."""
-    head = headline(title, status)
-    if not entries:
-        return [Block(f"{head}\n{empty}", title, opens_section=True)]
-    blocks = [Block(f"{head}\n\n{entries[0]}", title, opens_section=True)]
-    blocks += [Block(entry, title) for entry in entries[1:]]
-    return blocks
-
-
-def active_miner_blocks(miners: list[Miner] | None) -> list[Block]:
-    count = len(miners) if miners else 0
-    dot = constants.GREEN_CIRCLE if count else constants.RED_CIRCLE
-    if miners is None:
-        return _section_blocks(ACTIVE_SECTION, dot, [], constants.ERROR_CONNECTION)
-    return _section_blocks(
-        ACTIVE_SECTION,
-        dot,
-        [_active_miner_entry(miner) for miner in miners],
-        "No active miners.",
-    )
-
-
-def offline_worker_blocks(workers: list[WorkerStats] | None) -> list[Block]:
-    # Always red. The dot labels the section — this is the "down" list — and
-    # does not report a status. A green dot on "Offline Miners" read as if the
-    # offline rigs were fine, so it no longer changes with the contents.
-    dot = constants.RED_CIRCLE
-    if workers is None:
-        return _section_blocks(OFFLINE_SECTION, dot, [], constants.ERROR_CONNECTION)
-    offline = sorted(
-        (worker for worker in workers if not worker.is_online),
-        key=lambda worker: worker.accepted,
-        reverse=True,
-    )
-    return _section_blocks(
-        OFFLINE_SECTION,
-        dot,
-        [_offline_worker_entry(worker) for worker in offline],
-        "No offline miners.",
-    )
-
-
-def _join(blocks: list[Block]) -> str:
-    return "\n\n".join(block.text for block in blocks)
-
-
-def active_miners(miners: list[Miner] | None) -> str:
-    """Body of the active section of /miners, as one string."""
-    return _join(active_miner_blocks(miners))
-
-
-def offline_workers(workers: list[WorkerStats] | None) -> str:
-    """Body of the offline section of /miners, as one string."""
-    return _join(offline_worker_blocks(workers))
-
-
-def rig_summary(
-    summary: RigSummary | None,
-    *,
-    uptime_secs: float | None,
-    free_disk_gib: float | None,
-    cpu_temp: float | None,
-    cpu_sensor: str | None = None,
-    vrm_temp: float | None = None,
-    vrm_sensor: str | None = None,
-) -> str:
-    """Body of the /s command."""
-    message = headline("Rig Summary")
-    if summary is None:
-        return message + "\n" + constants.ERROR_CONNECTION
-
-    message += field("ID", summary.proxy_id)
-    message += field("Worker ID", summary.worker_id)
-    message += field("Proxy Uptime", format_duration(summary.uptime_secs))
-    message += field("Version", summary.version)
-
-    message += "\n<b><u>Miners:</u></b>"
-    message += (
-        f"\n{constants.RIGHTWARDS_ARROW} <b>Active:</b> {summary.miners_now} | "
-        f"<b>Peak:</b> {summary.miners_max}"
-    )
-    message += "\n<b><u>Shares:</u></b>"
-    message += (
-        f"\n{constants.RIGHTWARDS_ARROW} <b>Accepted:</b> {summary.accepted} | "
-        f"<b>Rejected:</b> {summary.rejected} | "
-        f"<b>Invalid:</b> {summary.invalid} | "
-        f"<b>Expired:</b> {summary.expired}"
-    )
-    message += "\n<b><u>Hashrate:</u></b>" + hashrate_line(summary)
-
-    message += "\n\n" + headline("Rig Performance")
-    message += field("Windows Uptime", format_duration(uptime_secs) if uptime_secs else "N/A")
-    disk = f"{free_disk_gib} GB" if free_disk_gib is not None else "N/A"
-    message += field("Free Disk Space", disk)
-    message += "\n<b><u>Temperature:</u></b>"
-    message += f"\n{constants.RIGHTWARDS_ARROW} <b>CPU:</b> {temperature_badge(cpu_temp)}"
-    if cpu_sensor:
-        message += f" <i>({esc(cpu_sensor)})</i>"
-    if vrm_temp is not None or vrm_sensor:
-        message += f"\n{constants.RIGHTWARDS_ARROW} <b>VRM MOS:</b> {vrm_badge(vrm_temp)}"
-        if vrm_sensor:
-            message += f" <i>({esc(vrm_sensor)})</i>"
-    message += "\n<b><u>Memory:</u></b>"
-    message += (
-        f"\n{constants.RIGHTWARDS_ARROW} <b>Free:</b> {bytes_to_gib(summary.memory_free)} GB | "
-        f"<b>Total:</b> {bytes_to_gib(summary.memory_total)} GB"
-    )
-    return message
-
-
-def moneroocean_stats(
-    overall: dict[str, str], per_miner: list[dict[str, str]]
-) -> str:
-    """Body of the /stats command."""
-    message = headline("MoneroOcean Statistics")
-    if not overall:
-        return message + "\nOverall statistics are not available."
-
-    for label, value in overall.items():
-        message += field(label, value)
-
-    if per_miner:
-        message += "\n\n" + headline("Per Miner")
-        for stats in per_miner:
-            message += "\n"
-            for label, value in stats.items():
-                message += field(label, value)
-    return message
 
 
 def help_text(version: str) -> str:
-    """Body of /start.
+    """Body of /help.
 
-    Mirrors the Telegram menu: ten commands, with the shortcuts listed
-    separately so the main list stays readable.
+    Mirrors the Telegram menu, with the shortcuts listed separately so the
+    main list stays readable.
     """
     return (
-        f"{headline('RigMon')}\n"
+        f"{title('RigMon')}\n"
         "\n<b>/health</b> — is everything OK"
-        "\n<b>/miners</b> — active and offline miners"
-        "\n<b>/rig</b> — node status and rig performance"
-        "\n<b>/earnings</b> — payouts, estimates and pool stats"
-        "\n<b>/proc</b> — start, stop and restart processes"
-        "\n<b>/watcher</b> — miner up/down monitoring"
-        "\n<b>/updater</b> — update or roll back software"
-        "\n<b>/settings</b> — API access, alerts, intervals"
+        "\n<b>/miners</b> — online and offline miners"
+        "\n<b>/rig</b> — hashrate, temperatures and node"
+        "\n<b>/earnings</b> — balance and expected income"
+        "\n<b>/forecast</b> — income over time · <code>/forecast 5.325</code> how "
+        "long 5.325 XMR takes"
+        "\n<b>/history</b> — outages, hashrate and events · <code>/history 30</code> a "
+        "whole month"
+        "\n<b>/live</b> — a pinned status that updates itself · <code>/live off</code>"
+        "\n<b>/proc</b> — start, stop and restart programs"
+        "\n<b>/watcher</b> — which miners to monitor"
+        "\n<b>/updater</b> — update or roll back a program"
+        "\n<b>/settings</b> — API access, alerts, check intervals"
         "\n<b>/power</b> — shut down or restart the rig"
         "\n<b>/debug</b> — log, sensors, reset state"
-        "\n\n<b><u>Shortcuts</u></b> (not in the menu)"
-        "\n<code>/n</code> node · <code>/s</code> rig · <code>/a</code> active · "
-        "<code>/o</code> offline · <code>/stats</code> pool"
+        "\n\n<b>Shortcuts</b> (not in the menu)"
+        "\n<code>/n</code> node · <code>/s</code> rig · <code>/a</code> online · "
+        "<code>/o</code> offline"
         "\n<code>/home</code> every screen as buttons · <code>/keyboard</code> quick "
         "buttons on, <code>/keyboard off</code> to hide them"
-        "\n<code>/live</code> pins a status that updates itself · <code>/live off</code>"
-        "\n<code>/forecast</code> earnings estimate · <code>/forecast 5.325</code> "
-        "when you reach 5.325 XMR"
-        "\n<code>/watch NAME</code> and <code>/unwatch NAME</code> edit the watch list"
+        "\n<code>/watch NAME</code> and <code>/unwatch NAME</code> edit the monitored "
+        "miners"
         "\n<code>/interval watcher 180</code> sets any interval the buttons omit"
-        "\n<code>/log 50</code> tails more lines"
+        "\n<code>/log 50</code> shows more lines"
         f"\n\n<b>Version:</b> {esc(version)}"
     )
-
-
-def earnings(record) -> str:
-    """Body of the /earnings command."""
-    message = headline("Earnings")
-    if record is None:
-        return message + "\nMoneroOcean statistics are not available."
-
-    price = f"{record.price_eur}€" if record.has_price else "N/A"
-    message += field("XMR Price", price)
-
-    message += "\n\n<b><u>Balance:</u></b>"
-    message += _xmr_line("Unpaid", record.due_xmr, record)
-    message += _xmr_line("Paid out", record.paid_xmr, record)
-    message += _xmr_line("Lifetime total", record.total_xmr, record)
-    message += field("Payouts", record.payout_count)
-
-    if record.pay_hashrate:
-        message += field("Pay hashrate", f"{round(record.pay_hashrate / 1000, 2)} kH/s")
-
-    if record.daily_xmr is not None:
-        message += "\n\n<b><u>Estimated income:</u></b>"
-        message += _xmr_line("Per day", record.daily_xmr, record)
-        message += _xmr_line("Per month", record.monthly_xmr, record)
-        message += (
-            "\n\n<i>Estimates extrapolate from realised earnings so far. They "
-            "assume the current hashrate and network difficulty hold.</i>"
-        )
-    else:
-        message += (
-            "\n\n<i>Not enough history from the pool to project income yet. "
-            "/forecast estimates it from your hashrate instead.</i>"
-        )
-    return message
 
 
 LIVE_DOWN_NAMES_SHOWN = 5
@@ -686,6 +413,9 @@ def recently_down(
     return sorted(down, key=lambda worker: worker.name.lower())
 
 
+PROXY_DOWN = "xmrig-proxy is not answering"
+
+
 def live_status(
     *,
     summary: RigSummary | None,
@@ -700,288 +430,146 @@ def live_status(
     """The pinned live status: everything important, small enough to glance at.
 
     The dot is red when nothing is mining or the proxy cannot be reached,
-    orange when something needs a look (a rig down in the last 24 hours, the
-    node not synced or unreachable), and green otherwise.
+    orange when something needs a look (a rig offline in the last 24 hours,
+    the node not synced or unreachable), and green otherwise.
     """
+    import time
+
+    now = time.time() if now is None else now
     up = [worker for worker in workers or [] if worker.is_online]
     down = recently_down(workers, now)
 
-    if summary is None or (workers is not None and not up):
-        dot = constants.RED_CIRCLE
-    elif down or node is None or node.synchronized is False:
-        dot = constants.ORANGE_CIRCLE
+    if summary is None:
+        first = verdict(constants.RED_CIRCLE, PROXY_DOWN)
+    elif workers is None:
+        first = verdict(constants.ORANGE_CIRCLE, f"{summary.hashrate_1m:.2f} kH/s")
     else:
         dot = constants.GREEN_CIRCLE
+        if not up:
+            dot = constants.RED_CIRCLE
+        elif down or node is None or node.synchronized is False:
+            dot = constants.ORANGE_CIRCLE
+        first = verdict(dot, fleet_counts(len(up), len(down), summary.hashrate_1m))
 
-    message = headline("Live status", dot)
+    names = [
+        f"{short_wallet(worker.name)}, {ago(now - (_last_share_secs(worker) or now))}"
+        for worker in down[:LIVE_DOWN_NAMES_SHOWN]
+    ]
+    if len(down) > len(names):
+        names.append(f"+{len(down) - len(names)} more")
+    rows = [("" if index else "Offline", name) for index, name in enumerate(names)]
 
-    if summary is None:
-        message += f"\n<b>Hashrate:</b> {esc(constants.ERROR_CONNECTION)}"
-    else:
-        message += (
-            f"\n<b>Hashrate:</b> {summary.hashrate_1m} kH/s "
-            f"· 1h {summary.hashrate_1h} · 24h {summary.hashrate_24h}"
-        )
-
-    if workers is None:
-        message += "\n<b>Rigs:</b> unknown"
-    else:
-        message += f"\n<b>Rigs:</b> {len(up)} up · {len(down)} down"
-        if down:
-            import time
-
-            clock = time.time() if now is None else now
-            names = [
-                f"{worker.name} ({ago(clock - (_last_share_secs(worker) or clock))})"
-                for worker in down[:LIVE_DOWN_NAMES_SHOWN]
-            ]
-            more = len(down) - len(names)
-            listed = ", ".join(names) + (f" +{more} more" if more else "")
-            message += f"\n{constants.RIGHTWARDS_ARROW} Down: {esc(listed)}"
-
-    temperature = f"\n<b>CPU:</b> {temperature_badge(cpu_c)}"
+    rows.append(("CPU", temperature_badge(cpu_c)))
     if vrm_c is not None:
-        temperature += f" · <b>VRM:</b> {vrm_badge(vrm_c)}"
-    message += temperature
-
+        rows.append(("VRM", vrm_badge(vrm_c)))
     if node is None:
-        message += "\n<b>Node:</b> unreachable"
+        rows.append(("Node", f"not answering {constants.RED_CIRCLE}"))
     elif node.synchronized is False:
-        message += f"\n<b>Node:</b> not synced (height {esc(node.height)})"
+        rows.append(("Node", f"not synced {constants.RED_CIRCLE}"))
+    elif node.synchronized is None:
+        rows.append(("Node", "unknown"))
     else:
-        height = f"{node.height:,}" if isinstance(node.height, int) else esc(node.height)
-        message += f"\n<b>Node:</b> synced at {height}"
-
+        rows.append(("Node", f"synced {constants.GREEN_CIRCLE}"))
     if unpaid_xmr is not None:
-        message += f"\n<b>Unpaid:</b> {esc(_with_eur(unpaid_xmr, price_eur))}"
+        rows.append(("Unpaid", _amount(unpaid_xmr, price_eur)))
     if price_eur is not None:
-        message += f"\n<b>XMR:</b> {price_eur:,.2f}€"
-    return message
+        rows.append(("1 XMR", _eur(price_eur)))
+    return f"{first}\n\n{_rows(rows)}"
 
 
 def _xmr(amount: float) -> str:
-    """XMR with sensible precision: small rates need more digits."""
-    if amount < 0.01:
-        return f"{amount:.6f} XMR"
-    if amount < 10:
-        return f"{amount:.4f} XMR"
-    return f"{amount:,.2f} XMR"
+    """Every XMR amount in the bot: five decimals."""
+    return f"{amount:.5f} XMR"
+
+
+def _eur(amount: float) -> str:
+    """Every euro amount in the bot: two decimals."""
+    return f"{amount:.2f} €"
 
 
 def _with_eur(amount: float, price_eur: float | None) -> str:
     if price_eur is None:
         return _xmr(amount)
-    return f"{_xmr(amount)} (≈ {amount * price_eur:,.2f}€)"
+    return f"{_xmr(amount)} (≈ {_eur(amount * price_eur)})"
 
 
-_RATE_SOURCES = {
-    "proxy": "your {hashrate} (24h average, xmrig-proxy) at network difficulty {difficulty}",
-    "pool": "the pool's reported {hashrate} at network difficulty {difficulty}",
-    "realised": "what the pool has credited you so far",
-}
-
-
-def _difficulty(value: int | None) -> str:
-    if not value:
-        return "unknown"
-    for unit, size in (("T", 10**12), ("G", 10**9), ("M", 10**6)):
-        if value >= size:
-            return f"{value / size:.1f} {unit}"
-    return str(value)
+def _amount(xmr: float, price_eur: float | None) -> str:
+    """'0.01230 XMR · 3.84 €', or XMR alone while the price is unknown."""
+    return _xmr(xmr) if price_eur is None else f"{_xmr(xmr)} · {_eur(xmr * price_eur)}"
 
 
 def forecast_message(
     rate,
     price_eur: float | None,
     *,
+    basis: str = "",
     goal=None,
-    unpaid_xmr: float | None = None,
-    now: datetime | None = None,
-    difficulty_source: str = "",
     inputs: dict[str, str] | None = None,
 ) -> str:
     """Body of /forecast, with or without a target amount.
 
+    ``basis`` says what the income is calculated from, as on /earnings.
     ``inputs`` describes what was found and missing. It is shown only when
     no rate could be worked out, so the message says why.
     """
-    from rigmon.services import forecast as fc
+    from rigmon.services.forecast import describe_duration
 
     if rate is None:
-        message = verdict(constants.RED_CIRCLE, "No forecast: missing data") + "\n\n"
-    else:
-        message = verdict(
-            constants.GREEN_CIRCLE, f"About {_with_eur(rate.daily_xmr, price_eur)} a day"
-        ) + "\n\n"
-    message += headline("Forecast")
-    if rate is None:
+        message = verdict(constants.RED_CIRCLE, "No forecast: missing data")
         message += (
-            "\n\nNo rate to forecast from. It needs a hashrate (from "
-            "xmrig-proxy or the pool) and the network difficulty (from your "
-            "node or MoneroOcean), or earnings history from the pool."
+            "\n\nA forecast needs a hashrate (from xmrig-proxy or the pool) and "
+            "the network difficulty (from your node or MoneroOcean), or earnings "
+            "history from the pool."
         )
         if inputs:
-            message += "\n\n<b><u>What was found:</u></b>"
+            message += f"\n\n{title('What was found')}"
             for name, value in inputs.items():
-                symbol = constants.RED_CIRCLE if value.startswith(("missing", "none")) else constants.GREEN_CIRCLE
-                message += f"\n{symbol} <b>{esc(name)}:</b> {esc(value)}"
-        message += "\n\nCheck /health and /rig."
-        return message
+                missing = value.startswith(("missing", "none"))
+                dot = constants.RED_CIRCLE if missing else constants.GREEN_CIRCLE
+                message += f"\n{dot} {esc(name)}: {esc(value)}"
+        return f"{message}\n\nCheck /health and /rig.\n\n{updated_line()}"
 
-    hashrate = f"{rate.hashrate_hs / 1000:.2f} kH/s" if rate.hashrate_hs else "hashrate"
-    basis = _RATE_SOURCES.get(rate.source, rate.source).format(
-        hashrate=hashrate, difficulty=_difficulty(rate.difficulty)
-    )
-    if difficulty_source and rate.difficulty:
-        basis += f" (difficulty from {difficulty_source})"
-
-    message += field("Per day", _with_eur(rate.daily_xmr, price_eur))
-    message += field("Per week", _with_eur(rate.weekly_xmr, price_eur))
-    message += field("Per month", _with_eur(rate.monthly_xmr, price_eur))
-    message += field("Per year", _with_eur(rate.yearly_xmr, price_eur))
-    message += f"\n<i>Based on {esc(basis)}.</i>"
-
-    if goal is not None:
-        message += "\n\n<b><u>Target:</u></b> " + esc(_with_eur(goal.amount_xmr, price_eur))
-        when = fc.eta(goal.days_to_mine, now)
-        line = f"Mining it from now takes {fc.describe_duration(goal.days_to_mine)}"
-        if when:
-            line += f", around {when.strftime('%d %b %Y')}"
-        message += f"\n{constants.RIGHTWARDS_ARROW} {esc(line)}."
-
-        if goal.current_total_xmr is not None:
-            total = _xmr(goal.current_total_xmr)
-            if goal.days_to_total == 0:
-                message += (
-                    f"\n{constants.RIGHTWARDS_ARROW} "
-                    f"{esc(f'Your total earned ({total}) is already above it.')}"
-                )
-            else:
-                when = fc.eta(goal.days_to_total, now)
-                line = (
-                    f"Your total earned ({total}) reaches it in "
-                    f"{fc.describe_duration(goal.days_to_total)}"
-                )
-                if when:
-                    line += f", around {when.strftime('%d %b %Y')}"
-                message += f"\n{constants.RIGHTWARDS_ARROW} {esc(line)}."
-
-    if unpaid_xmr is not None:
-        message += field("Unpaid at the pool", _with_eur(unpaid_xmr, price_eur))
-
-    message += (
-        "\n\n<i>Estimate. Assumes today's hashrate and difficulty hold, and the "
-        "0.6 XMR block reward. Pool and transaction fees are left out. EUR at "
-        "today's price.</i>"
-    )
+    daily = f"About {_xmr(rate.daily_xmr)} a day"
+    if price_eur is not None:
+        daily += f" · {_eur(rate.daily_xmr * price_eur)}"
+    income = [
+        ("Day", rate.daily_xmr),
+        ("Week", rate.weekly_xmr),
+        ("Month", rate.monthly_xmr),
+        ("Year", rate.yearly_xmr),
+    ]
+    blocks = [
+        verdict(constants.GREEN_CIRCLE, daily),
+        f"{title('Expected income')}\n{_money_table(income, price_eur)}"
+        + (f"\n<i>{esc(basis)}</i>" if basis else ""),
+    ]
     if goal is None:
-        message += "\n<i>Add an amount for a target date: /forecast 5.325</i>"
-    return message
+        blocks.append("<i>How long an amount takes: /forecast 5.325</i>")
+    else:
+        rows = [("From zero", describe_duration(goal.days_to_mine))]
+        if goal.days_to_total is not None:
+            reached = goal.days_to_total == 0
+            rows.append(
+                ("With total", "already reached" if reached
+                 else describe_duration(goal.days_to_total))
+            )
+        blocks.append(
+            f"{title(f'Target: {_amount(goal.amount_xmr, price_eur)}')}\n{_rows(rows, 13)}"
+        )
+    blocks.append(updated_line())
+    return "\n\n".join(blocks)
 
 
 def payout_message(payout, price_eur: float | None) -> str:
     """The notification sent when MoneroOcean pays out."""
-    amount = f"{payout.amount_xmr:.6f} XMR"
-    if price_eur is not None:
-        amount += f" (≈ {round(payout.amount_xmr * price_eur, 2)}€)"
+    amount = _with_eur(payout.amount_xmr, price_eur)
     message = f"{constants.MONEY_BAG} <b>Payout received: {esc(amount)}</b>"
     if payout.transactions and payout.transactions > 1:
         message += field("Payments in this period", payout.transactions)
-    total = f"{payout.total_paid_xmr:.6f} XMR"
-    if price_eur is not None:
-        total += f" (≈ {round(payout.total_paid_xmr * price_eur, 2)}€)"
-    message += field("Total paid", total)
+    message += field("Total paid", _with_eur(payout.total_paid_xmr, price_eur))
     if payout.payout_number:
         message += field("Payout number", payout.payout_number)
     return message
-
-
-def _xmr_line(label: str, xmr: float | None, record) -> str:
-    """Render an XMR amount with its EUR equivalent when a price is known."""
-    if xmr is None:
-        return field(label, "N/A")
-    eur = record.eur(xmr)
-    if eur is None:
-        return field(label, f"{xmr} XMR")
-    return field(label, f"{xmr} XMR ({eur}€)")
-
-
-def miners_view(
-    miners: list[Miner] | None,
-    workers: list[WorkerStats] | None,
-    *,
-    show_active: bool = True,
-    show_offline: bool = True,
-) -> str:
-    """Combined body for /miners, and for the /a and /o shortcuts.
-
-    One function drives all three so the two shortcuts cannot drift from the
-    merged view. Handlers send :func:`miners_messages` instead, which splits
-    between miners; this single-string form is for inspection and tests.
-    """
-    return _join(_miners_blocks(miners, workers, show_active, show_offline))
-
-
-def _miners_blocks(miners, workers, show_active: bool, show_offline: bool) -> list[Block]:
-    # The verdict line opens every miner view, so /a and /o answer "is
-    # everything mining?" first too.
-    blocks: list[Block] = [Block(fleet_verdict(workers), opens_section=True)]
-    if show_active:
-        blocks += active_miner_blocks(miners)
-    if show_offline:
-        blocks += offline_worker_blocks(workers)
-    return blocks
-
-
-def miners_messages(
-    miners: list[Miner] | None,
-    workers: list[WorkerStats] | None,
-    *,
-    show_active: bool = True,
-    show_offline: bool = True,
-) -> list[str]:
-    """/miners as ready-to-send messages, split only between miners.
-
-    Each message stays under Telegram's character limit and under its
-    formatting-entity limit, so every miner is formatted and arrives whole,
-    however many there are.
-    """
-    return pack_blocks(_miners_blocks(miners, workers, show_active, show_offline))
-
-
-def rig_view(
-    info: NodeInfo | None,
-    price_eur: float | None,
-    summary: RigSummary | None,
-    *,
-    uptime_secs: float | None,
-    free_disk_gib: float | None,
-    cpu_temp: float | None,
-    cpu_sensor: str | None = None,
-    vrm_temp: float | None = None,
-    vrm_sensor: str | None = None,
-    show_node: bool = True,
-    show_rig: bool = True,
-) -> str:
-    """Combined body for /rig, and for the /n and /s shortcuts."""
-    sections: list[str] = [
-        rig_verdict(info, summary, cpu_temp, show_node=show_node, show_rig=show_rig)
-    ]
-    if show_node:
-        sections.append(node_info(info, price_eur))
-    if show_rig:
-        sections.append(
-            rig_summary(
-                summary,
-                uptime_secs=uptime_secs,
-                free_disk_gib=free_disk_gib,
-                cpu_temp=cpu_temp,
-                cpu_sensor=cpu_sensor,
-                vrm_temp=vrm_temp,
-                vrm_sensor=vrm_sensor,
-            )
-        )
-    return "\n\n".join(sections)
 
 
 _SEVERITY = {
@@ -1014,10 +602,10 @@ def rig_verdict(
             worse(constants.RED_CIRCLE)
             problems.append("node is not answering")
         elif info.synchronized is False:
-            worse(constants.ORANGE_CIRCLE)
+            worse(constants.RED_CIRCLE)
             problems.append("node is not synced")
         else:
-            fine.append("Node synced")
+            fine.append("Node synced" if info.synchronized else "Node answering")
 
     if show_rig:
         if summary is None:
@@ -1042,29 +630,608 @@ def rig_verdict(
     return verdict(dot, " · ".join(fine) or "All normal")
 
 
-def earnings_verdict(record) -> str:
-    """'🟢 Unpaid 0.0123 XMR (≈ 1.85€) · 1.5000 XMR paid so far'."""
-    if record is None:
-        return verdict(constants.RED_CIRCLE, "Pool statistics are not available")
-    price = record.price_eur if record.has_price else None
-    text = f"Unpaid {_with_eur(record.due_xmr, price)} · {_xmr(record.paid_xmr)} paid so far"
-    return verdict(constants.GREEN_CIRCLE, text)
+# --- /earnings ------------------------------------------------------------------
+
+MINER_NAME_WIDTH = 14
 
 
-def earnings_view(
+def _money_table(rows: list[tuple[str, float]], price_eur: float | None) -> str:
+    """Amounts in columns: XMR, and euros when the price is known."""
+    lines = [f"{'':<6}{'XMR':>11}" + (f"{'€':>10}" if price_eur is not None else "")]
+    for label, xmr in rows:
+        line = f"{label:<6}{xmr:>11.5f}"
+        if price_eur is not None:
+            line += f"{xmr * price_eur:>10.2f}"
+        lines.append(line)
+    return "<pre>" + "\n".join(lines) + "</pre>"
+
+
+def _short_name(name: str) -> str:
+    if len(name) <= MINER_NAME_WIDTH:
+        return name
+    return name[: MINER_NAME_WIDTH - 1] + "…"
+
+
+def _pool_miners(miners: list[tuple[str, float | None]]) -> str:
+    """One line per miner: hashrate at the pool and share of the total."""
+    total = sum(rate or 0 for _, rate in miners)
+    width = max(len(_short_name(name)) for name, _ in miners)
+    lines = []
+    for name, rate in sorted(miners, key=lambda item: item[1] or 0, reverse=True):
+        label = f"{_short_name(name):<{width}}"
+        if rate is None:
+            lines.append(f"{label}  no answer")
+            continue
+        share = rate / total * 100 if total else 0
+        lines.append(f"{label}  {rate / 1000:>6.2f} kH/s  {share:>3.0f} %")
+    return "<pre>" + esc("\n".join(lines)) + "</pre>"
+
+
+def _pool_blocks(
+    miners: list[tuple[str, float | None]], shares: tuple[int, int] | None
+) -> list[Block]:
+    parts = []
+    if miners:
+        parts.append("<b>Miners at the pool</b>\n" + _pool_miners(miners))
+    if shares is not None:
+        parts.append(f"Shares: {shares[0]:,} valid · {shares[1]:,} invalid")
+    return [Block("\n".join(parts), opens_section=True)] if parts else []
+
+
+POOL_DOWN = "MoneroOcean is not answering"
+
+
+def earnings_messages(
     record,
-    overall: dict[str, str],
-    per_miner: list[dict[str, str]],
+    rate,
+    price_eur: float | None,
     *,
-    show_money: bool = True,
-    show_pool: bool = True,
+    basis: str = "",
+    missing: dict[str, str] | None = None,
+    miners: list[tuple[str, float | None]] | None = None,
+    shares: tuple[int, int] | None = None,
+) -> list[str]:
+    """/earnings: balance, expected income and the miners at the pool.
+
+    ``rate`` is the one /forecast uses, so the two always agree. ``missing``
+    says what was not available when there is none.
+    """
+    if record is None:
+        blocks = [Block(verdict(constants.RED_CIRCLE, POOL_DOWN))]
+    else:
+        text = f"Unpaid {_xmr(record.due_xmr)}"
+        if price_eur is not None:
+            text += f" · {_eur(record.due_xmr * price_eur)}"
+        rows = [
+            ("Unpaid", record.due_xmr),
+            ("Paid", record.paid_xmr),
+            ("Total", record.total_xmr),
+        ]
+        count = record.payout_count
+        blocks = [
+            Block(verdict(constants.GREEN_CIRCLE, text)),
+            Block(
+                f"<b>Balance</b>\n{_money_table(rows, price_eur)}"
+                f"\n{count:,} payout{'s' if count != 1 else ''}"
+            ),
+        ]
+
+    income = "<b>Expected income</b>\n"
+    if rate is None:
+        income += "Cannot be estimated right now."
+        for name, reason in (missing or {}).items():
+            income += f"\n{constants.BULLET} {esc(name)}: {esc(reason)}"
+    else:
+        rows = [
+            ("Day", rate.daily_xmr),
+            ("Week", rate.weekly_xmr),
+            ("Month", rate.monthly_xmr),
+        ]
+        income += f"{_money_table(rows, price_eur)}\n<i>{esc(basis)}</i>"
+    blocks.append(Block(income))
+
+    if miners:
+        blocks += _pool_blocks(miners, shares)
+    price = f"1 XMR = {_eur(price_eur)}" if price_eur is not None else "XMR price not available"
+    blocks.append(Block(f"<i>{price}</i>\n{updated_line()}"))
+    return pack_blocks(blocks)
+
+
+# --- /rig, /n and /s --------------------------------------------------------------
+
+def _rows(rows: list[tuple[str, str]], width: int = 10) -> str:
+    """Labels and values in two columns."""
+    lines = (f"{label:<{width}}{value}" for label, value in rows)
+    return "<pre>" + esc("\n".join(lines)) + "</pre>"
+
+
+def section(heading: str, rows: list[tuple[str, str]], width: int = 10) -> str:
+    """A section title with an aligned block of labels and values under it."""
+    return f"{title(heading)}\n{_rows(rows, width)}"
+
+
+def every(seconds: int) -> str:
+    """'every 5 min'. Exact: 90 seconds is 'every 90 s', not 'every 1 min'."""
+    return f"every {short_duration(seconds) if seconds % 60 == 0 else f'{seconds} s'}"
+
+
+def programs_message(
+    statuses: dict[str, bool],
+    *,
+    configured: set[str],
+    supervised: set[str],
+    held: frozenset[str] = frozenset(),
+    can_start_node: bool = True,
 ) -> str:
-    """Combined body for /earnings, and for the /stats shortcut."""
-    sections: list[str] = []
-    if show_money:
-        sections.append(earnings_verdict(record))
-    if show_money:
-        sections.append(earnings(record))
-    if show_pool:
-        sections.append(moneroocean_stats(overall, per_miner))
-    return "\n\n".join(sections)
+    """/proc: which programs run, and which restart by themselves.
+
+    A stopped program without a configured folder is not used on this rig, so
+    it does not count as a problem.
+    """
+    counted = [name for name, running in statuses.items() if running or name in configured]
+    running_count = sum(statuses[name] for name in counted)
+    if not running_count:
+        first = verdict(constants.RED_CIRCLE, "No programs running")
+    elif running_count == len(counted):
+        first = verdict(constants.GREEN_CIRCLE, f"All {running_count} programs running"
+                        if running_count > 1 else "1 program running")
+    else:
+        first = verdict(
+            constants.ORANGE_CIRCLE, f"{running_count} of {len(counted)} programs running"
+        )
+
+    lines = []
+    for name, running in statuses.items():
+        if running:
+            dot, text = constants.GREEN_CIRCLE, "running"
+        elif name in configured:
+            dot, text = constants.RED_CIRCLE, "stopped"
+        else:
+            dot, text = constants.BLACK_CIRCLE, "not configured"
+        lines.append(f"{dot} {name:<13}{text}")
+    message = f"{first}\n\n<pre>{esc(chr(10).join(lines))}</pre>"
+
+    automatic = [name for name in statuses if name in supervised and name not in held]
+    paused = [name for name in statuses if name in supervised and name in held]
+    if automatic:
+        message += f"\nRestarts by itself: {esc(', '.join(automatic))}"
+    if paused:
+        message += f"\nStopped here, so not restarted: {esc(', '.join(paused))}"
+    if not can_start_node:
+        message += (
+            f"\n\n{constants.ORANGE_CIRCLE} monerod and p2pool cannot be started from "
+            "here: set MonerodPackage in the [p2pool] section of your updater config."
+        )
+    return f"{message}\n\n{updated_line()}"
+
+
+# More names than this would not fit in one message.
+MONITORED_SHOWN = 60
+
+
+def monitoring_message(
+    miners: list[tuple[str, bool | None]],
+    *,
+    active: bool,
+    interval_secs: int,
+    down_after: int,
+) -> str:
+    """/watcher: whether monitoring is on, and each monitored miner.
+
+    The state of a miner is None while xmrig-proxy does not answer.
+    """
+    count = len(miners)
+    text = f"Monitoring is {'on' if active else 'off'}"
+    text += f" · {count} miner{'s' if count != 1 else ''}" if count else " · no miners added"
+    dot = constants.RED_CIRCLE
+    if active:
+        dot = constants.GREEN_CIRCLE if count else constants.ORANGE_CIRCLE
+    message = verdict(dot, text)
+
+    if count:
+        shown = [(short_wallet(name), up) for name, up in miners[:MONITORED_SHOWN]]
+        width = max(len(name) for name, _ in shown) + 3
+        states = {
+            True: (constants.GREEN_CIRCLE, "online"),
+            False: (constants.RED_CIRCLE, "offline"),
+            None: (constants.BLACK_CIRCLE, "unknown"),
+        }
+        lines = [f"{states[up][0]} {name:<{width}}{states[up][1]}" for name, up in shown]
+        message += f"\n\n<pre>{esc(chr(10).join(lines))}</pre>"
+        if count > len(shown):
+            message += f"\n+{count - len(shown)} more"
+        if any(up is None for _, up in miners):
+            message += f"\n{PROXY_DOWN}."
+    else:
+        message += (
+            "\n\nPress <b>Add miner</b>, or send <code>/watch NAME</code>. "
+            "/miners shows the names in use."
+        )
+    checks = f"{down_after} missed check{'s' if down_after != 1 else ''}"
+    return (
+        f"{message}\n\nChecked {every(interval_secs)} · alert after {checks}"
+        f"\n\n{updated_line()}"
+    )
+
+
+def thresholds(config) -> str:
+    """The alert limits as a table. ``config`` is AlertSettings."""
+
+    def degrees(value: float) -> str:
+        return f"{value:g} {constants.CELSIUS}"
+
+    disk = config.disk_warn_gib
+    rows = [
+        ("", "Warning", "Critical", "Clear"),
+        ("CPU", *map(degrees, (config.temp_warn_c, config.temp_critical_c, config.temp_clear_c))),
+        ("VRM", *map(degrees, (config.vrm_warn_c, config.vrm_critical_c, config.vrm_clear_c))),
+        # Critical at half the warning; see check_disk in services/health.py.
+        ("Disk", f"{disk:g} GB", f"{disk / 2:g} GB", "–"),
+    ]
+    lines = [f"{name:<5}{a:>8}{b:>10}{c:>8}" for name, a, b, c in rows]
+    return f"{title('Alert thresholds')}\n<pre>{esc(chr(10).join(lines))}</pre>"
+
+
+def _hashrate_block(summary: RigSummary | None) -> Block:
+    if summary is None:
+        return Block(f"<b>Hashrate</b>\n{esc(constants.ERROR_CONNECTION)}")
+    rates = [
+        ("1 min", f"{summary.hashrate_1m:.2f}"),
+        ("1 hour", f"{summary.hashrate_1h:.2f}"),
+        ("24 hours", f"{summary.hashrate_24h:.2f}"),
+    ]
+    width = max(len(rate) for _, rate in rates)
+    shares = f"Shares: {summary.accepted:,} accepted · {summary.rejected:,} rejected"
+    if summary.invalid:
+        shares += f" · {summary.invalid:,} invalid"
+    if summary.expired:
+        shares += f" · {summary.expired:,} expired"
+    return Block(
+        "<b>Hashrate</b>\n"
+        + _rows([(label, f"{rate:>{width}} kH/s") for label, rate in rates])
+        + f"\nMiners: {summary.miners_now} active · {summary.miners_max} peak\n{shares}"
+    )
+
+
+def _computer_block(
+    summary: RigSummary | None,
+    *,
+    uptime_secs: float | None,
+    free_disk_gib: float | None,
+    cpu_temp: float | None,
+    vrm_temp: float | None,
+    has_vrm: bool,
+) -> Block:
+    rows = [("CPU", temperature_badge(cpu_temp))]
+    if has_vrm:
+        rows.append(("VRM", vrm_badge(vrm_temp)))
+    # The memory figures come from xmrig-proxy, which runs on this computer.
+    if summary is not None and summary.memory_total:
+        free, total = bytes_to_gib(summary.memory_free), bytes_to_gib(summary.memory_total)
+        rows.append(("Memory", f"{free:.1f} of {total:.1f} GB free"))
+    disk = "N/A"
+    if free_disk_gib is not None:
+        disk = f"{free_disk_gib:,.{0 if free_disk_gib >= 10 else 1}f} GB free"
+    rows.append(("Disk", disk))
+    rows.append(("Uptime", short_duration(uptime_secs) if uptime_secs else "N/A"))
+    return Block("<b>Computer</b>\n" + _rows(rows))
+
+
+def _node_block(info: NodeInfo | None) -> Block:
+    if info is None:
+        return Block(
+            "<b>Node</b>\n" + _rows([("Status", f"not answering {constants.RED_CIRCLE}")])
+        )
+    status = {
+        True: f"synced {constants.GREEN_CIRCLE}",
+        False: f"not synced {constants.RED_CIRCLE}",
+    }.get(info.synchronized, "unknown")
+    rows = [("Status", status)]
+    if info.height is not None:
+        rows.append(("Height", f"{info.height:,}"))
+    return Block("<b>Node</b>\n" + _rows(rows))
+
+
+def rig_messages(
+    info: NodeInfo | None,
+    summary: RigSummary | None,
+    *,
+    uptime_secs: float | None,
+    free_disk_gib: float | None,
+    cpu_temp: float | None,
+    vrm_temp: float | None = None,
+    has_vrm: bool = False,
+    show_node: bool = True,
+    show_rig: bool = True,
+) -> list[str]:
+    """/rig, and its node part (/n) or rig part (/s) alone."""
+    blocks = [Block(rig_verdict(info, summary, cpu_temp, show_node=show_node, show_rig=show_rig))]
+    if show_rig:
+        blocks.append(_hashrate_block(summary))
+        blocks.append(
+            _computer_block(
+                summary,
+                uptime_secs=uptime_secs,
+                free_disk_gib=free_disk_gib,
+                cpu_temp=cpu_temp,
+                vrm_temp=vrm_temp,
+                has_vrm=has_vrm,
+            )
+        )
+    if show_node:
+        blocks.append(_node_block(info))
+    footer = updated_line()
+    if show_rig and summary is not None:
+        proxy = f"xmrig-proxy {summary.version}".rstrip()
+        footer = f"<i>{esc(proxy)}, up {short_duration(summary.uptime_secs)}</i>\n{footer}"
+    blocks.append(Block(footer))
+    return pack_blocks(blocks)
+
+
+# --- /health ----------------------------------------------------------------------
+
+def health_messages(report) -> list[str]:
+    """/health: the verdict, what is wrong in full sentences, then every check."""
+    top = verdict(report.overall.symbol, report.summary)
+    for check in report.problems:
+        text = check.problem or f"{check.name}: {check.detail}"
+        top += f"\n{check.status.symbol} {esc(text)}"
+    blocks = [Block(top)]
+    for section, checks in report.by_section():
+        lines = [f"{check.status.symbol} {check.name:<11}{check.detail}" for check in checks]
+        blocks.append(Block(f"<b>{esc(section)}</b>\n<pre>" + esc("\n".join(lines)) + "</pre>"))
+    blocks.append(Block(updated_line()))
+    return pack_blocks(blocks)
+
+
+# --- /miners, /a and /o -------------------------------------------------------------
+
+# A wallet address of any coin: far longer than anyone would name a rig.
+_WALLET = re.compile(r"[0-9A-Za-z]{40,}")
+_AGENT = re.compile(r"([^\s/]+)/(\S+)")
+
+
+def short_wallet(text: str) -> str:
+    """'48abcd…wxyz' for a wallet address. Other names stay as they are, and
+    so does anything around the address, such as a '.worker' suffix."""
+    return _WALLET.sub(lambda match: f"{match[0][:6]}…{match[0][-4:]}", text)
+
+
+def _version(agent: str) -> str:
+    """'XMRig 6.24.0', without the system and compiler details."""
+    match = _AGENT.match(agent)
+    return f"{match[1]} {match[2]}" if match else agent[:30]
+
+
+def _card(title: str, groups: list[list[tuple[str, str]]]) -> Block:
+    """One miner. Being one block, it is never split between messages."""
+    body = "\n\n".join(
+        "\n".join(f"{label:<12}{value}" for label, value in group if value)
+        for group in groups
+        if any(value for _, value in group)
+    )
+    return Block(f"{title}\n<pre>{esc(body)}</pre>")
+
+
+def _share_rows(stats: WorkerStats) -> list[tuple[str, str]]:
+    return [
+        ("Accepted", f"{stats.accepted:,}"),
+        ("Rejected", f"{stats.rejected:,}"),
+        ("Invalid", f"{stats.invalid:,}"),
+    ]
+
+
+def _online_card(miner: Miner, mark: str) -> Block:
+    name = miner.display_name
+    title = f"{short_wallet(name)}{mark} · {miner.stats.hashrate_1m:.2f} kH/s"
+    return _card(
+        verdict(constants.GREEN_CIRCLE, title),
+        [
+            [
+                # Without a rig name the heading already is the user.
+                ("User", short_wallet(miner.user) if miner.user != name else ""),
+                ("IP", miner.ip),
+                ("Version", _version(miner.agent)),
+            ],
+            [
+                ("Avg 1 h", f"{miner.stats.hashrate_1h:.2f} kH/s"),
+                ("Avg 24 h", f"{miner.stats.hashrate_24h:.2f} kH/s"),
+            ],
+            _share_rows(miner.stats),
+        ],
+    )
+
+
+def _offline_card(worker: WorkerStats, mark: str) -> Block:
+    hashes = f"{worker.hashes:,}" if worker.hashes else ""
+    return _card(
+        verdict(constants.RED_CIRCLE, f"{short_wallet(worker.name)}{mark} · offline"),
+        [
+            [("Last share", last_seen(worker.last_hash)), ("IP", worker.ip)],
+            [*_share_rows(worker), ("Hashes", hashes)],
+        ],
+    )
+
+
+def offline_workers(workers: list[WorkerStats] | None) -> list[WorkerStats]:
+    """The workers that are not connected, most productive first."""
+    return sorted(
+        (worker for worker in workers or [] if not worker.is_online),
+        key=lambda worker: worker.accepted,
+        reverse=True,
+    )
+
+
+def miners_messages(
+    miners: list[Miner] | None,
+    workers: list[WorkerStats] | None,
+    *,
+    show_active: bool = True,
+    show_offline: bool = True,
+    summary: str | None = None,
+    watched: list[str] | None = None,
+) -> list[str]:
+    """/miners, /a and /o as ready-to-send messages, split only between miners.
+
+    The verdict opens every view, so /a and /o answer "is everything mining?"
+    first too. ``summary`` replaces the one that counts every rig. Miners that
+    are not in ``watched`` get a '*', unless nothing is watched at all.
+    """
+    wanted = {name.lower() for name in watched or []}
+    unmarked = True
+
+    def mark(*names: str) -> str:
+        nonlocal unmarked
+        if not wanted or wanted & {name.lower() for name in names}:
+            return ""
+        unmarked = False
+        return " *"
+
+    blocks = [Block(summary or fleet_verdict(workers))]
+    if miners is None or workers is None:
+        blocks.append(Block(esc(constants.ERROR_CONNECTION)))
+    if show_active:
+        fastest = sorted(miners or [], key=lambda miner: miner.stats.hashrate_1m, reverse=True)
+        blocks += [_online_card(miner, mark(miner.rig_id, miner.user)) for miner in fastest]
+        if miners == [] and not show_offline:
+            blocks.append(Block("No online miners."))
+    if show_offline:
+        offline = offline_workers(workers)
+        blocks += [_offline_card(worker, mark(worker.name)) for worker in offline]
+        if workers is not None and not offline and not show_active:
+            blocks.append(Block("No offline miners."))
+    footer = updated_line()
+    if not unmarked:
+        footer = f"<i>* not monitored</i>\n{footer}"
+    blocks.append(Block(footer))
+    return pack_blocks(blocks)
+
+
+def wallets(
+    miners: list[Miner] | None,
+    workers: list[WorkerStats] | None,
+    *,
+    show_active: bool = True,
+    show_offline: bool = True,
+) -> dict[str, list[str]]:
+    """Every full wallet address in a miner view, with the miners using it."""
+    found: dict[str, list[str]] = {}
+
+    def collect(name: str, *texts: str) -> None:
+        for text in texts:
+            for address in _WALLET.findall(text):
+                names = found.setdefault(address, [])
+                if short_wallet(name) not in names:
+                    names.append(short_wallet(name))
+
+    if show_active:
+        for miner in miners or []:
+            collect(miner.display_name, miner.rig_id, miner.user)
+    if show_offline:
+        for worker in offline_workers(workers):
+            collect(worker.name, worker.name)
+    return found
+
+
+def wallets_messages(found: dict[str, list[str]]) -> list[str]:
+    """The full addresses. Telegram copies one when it is tapped."""
+    if not found:
+        return ["No wallet addresses to show right now."]
+    blocks = [Block("<b>Wallets</b>\n<i>Tap an address to copy it.</i>")]
+    blocks += [
+        Block(f"<b>{esc(', '.join(names))}</b>\n<code>{esc(address)}</code>")
+        for address, names in found.items()
+    ]
+    return pack_blocks(blocks)
+
+
+# --- /history --------------------------------------------------------------------
+
+HISTORY_MAX_EVENTS = 15
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+EVENT_LABELS = {
+    history.KEY_RIG: "Rig offline",
+    history.KEY_PAYOUT: "Payout",
+    "proxy": "Proxy offline",
+    "cpu": "CPU too hot",
+    "vrm": "VRM too hot",
+    "cpu-sensor": "No CPU sensor",
+    "pools": "Pool changed",
+}
+NAMED_EVENTS = {
+    history.PREFIX_MINER: "offline",
+    history.PREFIX_RESTARTED: "restarted",
+    history.PREFIX_START_FAILED: "not started",
+    "process:": "kept stopping",
+}
+
+
+def _event_label(key: str) -> str:
+    for prefix, what in NAMED_EVENTS.items():
+        if key.startswith(prefix):
+            name = key[len(prefix) :]
+            return f"{name if len(name) <= 11 else name[:10] + '…'} {what}"
+    return EVENT_LABELS.get(key, key)
+
+
+def _event_value(event: history.Event) -> str:
+    if event.end is None:
+        return "ongoing"
+    if event.value is not None:
+        return f"{event.value:.5f} XMR"
+    return short_duration(event.end - event.start) if event.end > event.start else ""
+
+
+def _history_table(report: history.Report) -> str:
+    daily = report.period_days <= 7
+    lines = []
+    for row in report.rows:
+        if daily:
+            label = f"{WEEKDAYS[row.first.weekday()]} {row.first:%d}"
+        elif row.first == row.last:
+            label = f"{row.first:%d.%m.}"
+        else:
+            label = f"{row.first:%d.%m.}–{row.last:%d.%m.}"
+        khs = "–" if row.khs is None else f"{row.khs:.2f}"
+        outage = short_duration(row.outage_secs) if row.outage_secs > 0 else "–"
+        lines.append((label, khs, outage))
+    width = max(len(label) for label, _, _ in lines)
+    header = ("", "kH/s", "Outage")
+    table = "\n".join(f"{a:<{width}}{b:>8}{c:>13}" for a, b, c in [header, *lines])
+    return f"{title('Per day' if daily else 'Per week')}\n<pre>{esc(table)}</pre>"
+
+
+def _event_list(events: list[history.Event]) -> str:
+    if not events:
+        return f"{title('Events')}\nNone."
+    shown = [
+        (datetime.fromtimestamp(item.start), _event_label(item.key), _event_value(item))
+        for item in events[:HISTORY_MAX_EVENTS]
+    ]
+    width = max(len(label) for _, label, _ in shown)
+    values = max(len(value) for _, _, value in shown)
+    lines = (
+        f"{moment:%d.%m. %H:%M}  {label:<{width}}  {value:>{values}}".rstrip()
+        for moment, label, value in shown
+    )
+    text = f"{title('Events')}\n<pre>{esc(chr(10).join(lines))}</pre>"
+    if len(events) > len(shown):
+        text += f"\n<i>The newest {len(shown)} of {len(events)}.</i>"
+    return text
+
+
+def history_message(report: history.Report) -> str:
+    """/history: outages in one line, a table per day or week, then the events."""
+    period = f"{report.period_days} days"
+    if report.outage_count:
+        dot = constants.RED_CIRCLE if report.ongoing else constants.ORANGE_CIRCLE
+        plural = "outage" if report.outage_count == 1 else "outages"
+        summary = f"{report.outage_count} {plural} · {short_duration(report.outage_secs)}"
+    else:
+        dot, summary = constants.GREEN_CIRCLE, "no outages"
+    blocks = [verdict(dot, f"{period}: {summary}"), _history_table(report), _event_list(report.events)]
+    if report.since is not None:
+        blocks.append(f"<i>Recorded since {report.since:%d.%m.}</i>")
+    blocks.append(updated_line())
+    return "\n\n".join(blocks)

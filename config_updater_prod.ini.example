@@ -1,34 +1,83 @@
-; Copy to config_updater_prod.ini, or let the bot generate it on first run.
-; If the file is missing at startup, a template like this is written using
-; c:\MONERO as the root, and a warning is logged. Check the paths afterwards.
+; Where your mining programs are, for /updater, /proc and /power.
 ;
-; The DEV variant is config_updater_dev.ini and defaults to c:\MONERO\dev.
+; HOW TO USE THIS FILE
+;   1. Copy it to config_updater_prod.ini, in the same folder.
+;      (For Environment = DEV the name is config_updater_dev.ini.)
+;   2. Change every path that starts with c:\MONERO to your own folder.
+;   3. Restart the bot after every change.
 ;
-; A section missing GitUrl, VersionsFolder or MainFolder is skipped with a
-; warning and will not appear in the /updater menu.
+; RULES
+;   - Use full paths, without quotes, even if they contain spaces.
+;   - Put comments on their own line, starting with ; as here. Text after a
+;     value on the same line becomes part of the value.
+;   - Don't use a program? Delete its whole section.
+;
+; IN EVERY SECTION
+;   GitUrl          Where new versions come from. Leave as it is.
+;   MainFolder      The folder with the .exe you actually run, for example the
+;                   folder that contains xmrig.exe. Updates are installed here.
+;   VersionsFolder  Where downloaded versions are kept. Any folder will do.
+; These three are required; without them the program is missing in /updater.
 
 [p2pool]
 GitUrl = https://api.github.com/repos/SChernykh/p2pool/releases/latest
 VersionsFolder = c:\MONERO\p2pool\versions
 MainFolder = c:\MONERO\p2pool
-; PowerShell script that launches p2pool and monerod. Also used by /proc to
-; start them, since they need pool arguments the bare .exe does not carry.
+
+; HOW THE BOT STARTS AND STOPS monerod AND p2pool
+; They need your own parameters, so the bot starts them through your PowerShell
+; script. Choose the case that fits:
+;
+;   A) A simple script that only starts them:
+;        MonerodPackage = the .ps1 script
+;        LaunchConfig   = empty
+;        StopFile       = empty
+;
+;   B) A script that keeps running, watches both programs, and stops them
+;      cleanly when a "stop file" appears:
+;        MonerodPackage = the .ps1 script
+;        LaunchConfig   = the .psd1 file with its parameters
+;        StopFile       = empty, in most cases (see below)
+;      In /proc, /updater and /power the bot then handles both as one unit.
+;
+;   C) No script: leave all three empty. The bot can then stop them, but not
+;      start them.
+
+; The .ps1 script itself, not the .psd1 file.
+; Example for B: c:\MONERO\start-p2pool\Start-P2Pool.ps1
 MonerodPackage = c:\MONERO\p2pool\start.ps1
-; Only if that script supervises both programs: the .psd1 file with its
-; parameters. The bot then starts and stops them together, through the script.
+
+; Only for case B: the .psd1 file with the script's parameters. The program
+; folders in it must be the same as the MainFolder of [p2pool] and [monerod]
+; here, or /updater installs new versions where your script does not look.
+; Example: c:\MONERO\start-p2pool\node.psd1
 LaunchConfig =
-; Normally empty: the bot finds the stop file through LaunchConfig.
+
+; Only for case B: the stop file. To stop monerod and p2pool, the bot creates
+; this file; your script sees it, shuts both down and deletes it.
+;
+; Normally leave it EMPTY. The bot then takes the folder from this line in your
+; .psd1 file:
+;        P2PoolDataDir = 'D:\MONERO\p2pool-data'
+; and uses  D:\MONERO\p2pool-data\stop.request
+; Without such a line it uses stop.request in the MainFolder above.
+;
+; Fill it in only if your script watches another file. Enter the full path with
+; the file name, not just the folder, and do not create the file yourself.
+; Example: D:\MONERO\p2pool-data\stop.request
+;
+; Wrong path? Then "Stop" in /proc does nothing, and after 7 minutes the bot
+; reports which file it used. Compare it with the one your script watches.
 StopFile =
 
 [xmrig]
 GitUrl = https://api.github.com/repos/xmrig/xmrig/releases/latest
-; Optional. Pin a specific release asset by substring. Leave empty: the right
-; Windows x64 build is chosen automatically, and the choice survives upstream
-; renames (xmrig went from "gcc-win64" to "windows-gcc-x64"). Set this only if
-; you want a different build, e.g. AssetPattern = windows-x64.zip for MSVC.
-AssetPattern =
 VersionsFolder = c:\MONERO\xmrig\versions
 MainFolder = c:\MONERO\xmrig
+; Leave empty: the right Windows build is chosen automatically. To force
+; another one, enter a part of its file name. Works in every section.
+; Example: windows-x64.zip
+AssetPattern =
 
 [xmrig-proxy]
 GitUrl = https://api.github.com/repos/xmrig/xmrig-proxy/releases/latest
@@ -36,6 +85,7 @@ VersionsFolder = c:\MONERO\xmrig-proxy\versions
 MainFolder = c:\MONERO\xmrig-proxy
 
 [monerod]
+; MainFolder is the folder with monerod.exe, not the one with the blockchain.
 GitUrl = https://api.github.com/repos/monero-project/monero/releases/latest
 VersionsFolder = c:\MONERO\monerod\versions
 MainFolder = c:\MONERO\monerod

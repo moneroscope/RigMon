@@ -14,9 +14,9 @@ import logging
 
 from telegram.ext import ContextTypes
 
-from rigmon.bot import formatting, guards, jobs, statestore
+from rigmon.bot import formatting, guards, historylog, jobs, statestore
 from rigmon.bot.state import STATE_KEY
-from rigmon.services import moneroocean, payouts, price
+from rigmon.services import history, moneroocean, payouts, price
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +53,7 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
             payout.amount_xmr,
             payout.total_paid_xmr,
         )
+        historylog.record(context.bot_data, history.KEY_PAYOUT, value=payout.amount_xmr)
         eur = await price.get_monero_price_eur()
         await guards.notify(
             context.bot,

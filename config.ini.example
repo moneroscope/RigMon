@@ -1,144 +1,161 @@
-; Copy to config.ini and fill in. Never commit the real file.
+; RigMon main settings.
 ;
-; Every value here can be overridden by an environment variable, which is the
-; safer option for the secrets. See docs/CONFIGURATION.md for the full list.
+; HOW TO USE THIS FILE
+;   1. Copy it to config.ini, in the same folder.
+;   2. Fill in the settings marked REQUIRED. The rest can stay as they are.
+;   3. Restart the bot after every change.
+;
+; RULES
+;   - Write one setting per line, as:  Name = value
+;   - Do not put quotes around values.
+;   - Put comments on their own line, starting with ; as here. Text after a
+;     value on the same line becomes part of the value.
+;   - Never share config.ini: it holds your tokens and wallet address.
+;
+; Settings marked "Env" can come from an environment variable instead, which
+; then wins over this file. Full reference: docs/CONFIGURATION.md
 
 [MainConfig]
-; PROD or DEV. Selects which token, bearer token and updater paths are used.
+; REQUIRED. PROD for normal use. DEV is for a second test bot: it uses the
+; ...DEV values below and config_updater_dev.ini. Env: RIGMON_ENV
 Environment = PROD
-; Your Monero wallet address, used for MoneroOcean lookups.
+; REQUIRED. Your Monero wallet address, the one you mine to on MoneroOcean.
+; Used to look up your earnings. Env: RIGMON_WALLET
 Wallet =
-; Your numeric Telegram user ID. Only this account can use the bot.
+; REQUIRED. Your Telegram user ID: a number, not your @name. A bot such as
+; @userinfobot shows it. Only this account can use RigMon.
+; Env: RIGMON_TELEGRAM_ID
 TelegramId =
 
 [TelegramConfig]
-; From BotFather. Env: RIGMON_TOKEN_PROD / RIGMON_TOKEN_DEV
+; REQUIRED for PROD. The token @BotFather gave you when you created the bot.
+; It looks like 123456789:AbCdEf...  Env: RIGMON_TOKEN_PROD
 TokenPROD =
+; Only when Environment = DEV. Must be a different bot. Env: RIGMON_TOKEN_DEV
 TokenDEV =
 
 [APIConfig]
-; Public address of the rig. Use https:// if you ever open the API.
+; REQUIRED. Address of the PC running xmrig-proxy, starting with http:// or
+; https:// and WITHOUT a port. The bot uses it only while the API is open; when
+; it is closed, the bot talks to 127.0.0.1.
+; If you never open the API, enter http://127.0.0.1
+; Example: https://rig.example.net   Env: RIGMON_NODE_URL
 MainNodeURL =
+; RPC port of monerod (not of xmrig-proxy, despite the name). It is the
+; --rpc-bind-port or --rpc-restricted-bind-port you start monerod with.
+; Env: RIGMON_NODE_PORT
 XmrigProxyNodePort = 18089
+; "port" in the "http" section of xmrig-proxy's config.json.
+; Env: RIGMON_API_PORT
 XmrigProxyApiPort = 15666
-; xmrig-proxy API bearer token. Env: RIGMON_BEARER_PROD / RIGMON_BEARER_DEV
+; REQUIRED for PROD. "access-token" in the "http" section of xmrig-proxy's
+; config.json; both must be identical. That section also needs
+; "enabled": true and "restricted": false.
+; Env: RIGMON_BEARER_PROD
 BearerTokenPROD =
+; Only when Environment = DEV. Env: RIGMON_BEARER_DEV
 BearerTokenDEV =
 
 [Temperature]
-; Folder holding the hardware monitoring DLLs, so they stay out of the main
-; bot directory. Relative paths resolve against the bot folder. Created on
-; first run with a README explaining what to put there.
+; Folder with the LibreHardwareMonitor DLL files. "sensors" means the sensors
+; folder next to this file; a full path works too. The bot creates it on first
+; run, with a README.txt that says what to put there. Env: RIGMON_SENSOR_LIB
 LibraryFolder = sensors
-; Clear Windows' "downloaded from the internet" mark from the DLLs in that
-; folder before loading them, so you never need Unblock-File by hand. Only
-; *.dll files in the sensors folder are touched. False restores the old
-; behaviour: blocked DLLs are refused and /sensors tells you to unblock them.
+; True: the bot clears Windows' "downloaded from the internet" block from the
+; DLLs in that folder by itself. False: you unblock them by hand.
 AutoUnblock = True
-; OPTIONAL override. Leave EMPTY. Sensor selection is automatic and works on
-; any CPU: sensors are scored by meaning (package > die > max > average >
-; per-core), not by product name. Only set this if the automatic choice is
-; wrong on your specific board. /sensors shows every candidate with its score.
+; Leave both EMPTY: the right sensors are found automatically. Only if /rig
+; shows a wrong temperature, copy the sensor's name from /sensors.
+; Separate several names with commas.
 CpuSensorNames =
-; OPTIONAL override for the motherboard VRM/MOSFET sensor. Leave empty; it is
-; detected the same way (VRM MOS > VRM > MOS > power stage). Many boards expose
-; no VRM sensor at all, which is normal and simply hides the reading.
+; The same for the motherboard's VRM (power supply of the CPU). Many boards
+; have no such sensor, which is normal.
 VrmSensorNames =
 
 [MoneroOcean]
-; Comma-separated worker names for per-miner /stats. Leave empty to skip.
+; Worker names exactly as MoneroOcean shows them, separated by commas. They add
+; one line per rig to /earnings. Empty: totals only.
+; Example: rig-a, rig-b
 Miners =
-; Telegram message when MoneroOcean pays you, with the amount in XMR and EUR.
+; True: a message when MoneroOcean pays you.
 PayoutAlerts = True
-; How often to check, in seconds. Minimum 300.
+; Seconds between payout checks. Minimum 300.
 PayoutCheckSecs = 900
 
 [Updater]
-; True refuses to install a binary whose checksum is absent or mismatched.
-; Set to False only if a release you need publishes no checksums.
+; True: /updater refuses a download that has no published checksum. Set False
+; only if a release you need has none. A wrong checksum is always refused.
 RequireChecksum = True
 
 [Alerts]
-; Temperature and proxy-availability alarms.
+; True: alerts for temperature and for xmrig-proxy not answering.
 Enabled = True
+; Seconds between checks. Minimum 30. /interval changes it from Telegram.
 CheckIntervalSecs = 120
-; Hysteresis: alarms above Warn, clears only below Clear. A single threshold
-; sends an alert and a recovery every interval when the CPU sits on the line.
-; Set TempCriticalCelsius BELOW your CPU's Tjmax, or the chip throttles before
-; the alarm fires. Ryzen 5000 Tjmax is 90 C, so 88 here; Ryzen 7000/9000 is
-; 95 C; Intel 12th-14th gen is 100 C. See docs/CONFIGURATION.md.
+; CPU temperature in Celsius. The alert comes at Warn and ends below Clear.
+; Keep the order: Clear < Warn < Critical, or the bot does not start.
+; Set Critical below the maximum of your CPU:
+;   Ryzen 5000            80 / 75 / 88   (Warn / Clear / Critical)
+;   Ryzen 7000 and 9000   85 / 80 / 92
+;   Ryzen 3000            80 / 75 / 90
+;   Intel 12th-14th gen   85 / 80 / 95
 TempWarnCelsius = 80
 TempClearCelsius = 75
 TempCriticalCelsius = 88
-; 'none' or 'shutdown'. Powering the rig off on a sensor reading is risky if
-; the sensor misreports, so this is opt-in.
+; What to do at the critical temperature:
+;   none      only alert you
+;   shutdown  stop xmrig and power the PC off 30 seconds later, without
+;             waiting for monerod. /cancel_power stops it.
 TempCriticalAction = none
-; Consecutive failed proxy checks before alerting. Stops one dropped request
-; from paging you.
+; How many checks in a row xmrig-proxy must fail before you are alerted.
 ProxyDownAfterChecks = 3
-; Free space below this is a warning in /health, below half of it critical.
+; /health warns when free disk space is below this many GiB.
 DiskWarnGiB = 20
-; VRM MOSFETs run hotter than the die by design, so they get their own bands
-; rather than reusing the CPU thresholds.
-; Hysteresis at both boundaries: the alarm fires above Warn and clears below
-; Clear, and downgrades from Critical only once 3 C below Critical. Set these
-; so your normal operating point is not sitting on a threshold -- a VRM pinned
-; at exactly VrmCriticalCelsius would otherwise alarm continuously.
-;
-; A 16-core CPU on a mid-range board can run its VRM near 105 C under sustained
-; RandomX load even with a fan on the heatsink. If that is your operating
-; point, raise VrmCriticalCelsius rather than living with a constant alarm.
+; VRM temperature in Celsius, with the same order: Clear < Warn < Critical. A
+; VRM runs hotter than the CPU. If yours normally sits near 105 under load,
+; raise Critical, for example to 110, or the alert stays on.
 VrmClearCelsius = 70
 VrmWarnCelsius = 90
 VrmCriticalCelsius = 105
-; After an update, rollback, /proc action or automatic restart, the watcher,
-; the proxy alarm and auto-restart hold their state this many seconds while
-; miners reconnect. Stops a DOWN/UP pair per rig every time the proxy restarts.
+; Seconds without miner and proxy alerts after the bot itself restarts or
+; updates something, so the rigs have time to reconnect.
 MaintenanceQuietSecs = 180
 
 [Supervisor]
-; Automatic restart of xmrig and xmrig-proxy when they stop unexpectedly.
-; Off by default. Anything you stop through /proc is never restarted until
-; you start it again through /proc, and nothing is restarted while the CPU is
-; at critical temperature or during an update.
-;
-; Note: with this on, a rig that reboots with xmrig not running gets it
-; started by the bot. That is usually what you want; know it is happening.
+; True: the bot restarts xmrig and xmrig-proxy when they stop unexpectedly,
+; also when they are not running after the PC starts. What you stop through
+; /proc stays stopped.
 Enabled = False
+; Seconds between checks. Minimum 30.
 CheckIntervalSecs = 60
-; Comma-separated; only xmrig and xmrig-proxy are allowed. The proxy is
-; always handled before the miner.
+; Which programs to restart. Only xmrig-proxy and xmrig are allowed here;
+; monerod and p2pool belong to their launch script.
 Processes = xmrig-proxy, xmrig
-; Consecutive checks a process must be missing before it is restarted, so a
-; restart you are doing by hand is not raced.
+; How many checks in a row a program must be missing before it is restarted.
 MissingChecks = 2
-; Crash-loop guard: after this many restarts inside WindowSecs it gives up,
-; tells you once, and resumes when the process is seen running again.
+; Give up after this many restarts within WindowSecs seconds, and tell you.
 MaxRestarts = 3
 WindowSecs = 3600
 
 [Heartbeat]
-; Tells an outside service the rig is alive, so you are alerted when it goes
-; silent: power cut, frozen Windows, no internet, bot stopped. The bot cannot
-; report its own death; this is how you find out.
-;
-; healthchecks.io (free): create a check, set its Period and Grace, connect
-; Telegram or email under Integrations, and paste the check's ping URL here.
-; An Uptime Kuma Push URL works too. Empty turns the heartbeat off.
-; Keep the URL private: anyone who has it can send fake pings.
-; Env: RIGMON_HEARTBEAT_URL
+; Alerts you when the whole PC goes silent (power cut, no internet, bot
+; stopped), which the bot cannot report itself. Optional and free:
+;   1. Create a check at healthchecks.io with Period 2 minutes and Grace time
+;      10 minutes.
+;   2. Connect Telegram or email there, under Integrations.
+;   3. Paste the check's ping URL here.
+; An Uptime Kuma Push URL works too. Empty: off. Keep the URL private.
+; Example: https://hc-ping.com/your-check-id   Env: RIGMON_HEARTBEAT_URL
 Url =
-; Seconds between pings. Match the check's Period (2 minutes = 120).
+; Seconds between signals. Same as the check's Period. Minimum 30.
 IntervalSecs = 120
-; True: also send a FAIL when xmrig-proxy stops answering or nothing is
-; mining (after two bad checks in a row, never during an update). Every ping
-; carries a one-line status: rigs mining, rigs down, hashrate.
-; False: only 'the bot is alive'.
+; True: also report a failure when xmrig-proxy does not answer or nothing is
+; mining. False: only report that the bot is alive.
 ReportMining = True
 
 [WalletGuard]
-; Alerts when the wallet or pool that xmrig-proxy mines to changes. The first
-; check records the current ones and shows them to you; check they are yours.
-; Does not see the config of xmrig on each miner.
+; True: alert you when xmrig-proxy starts mining to another wallet or pool. The
+; first check sends you the current ones; check that they are yours.
 Enabled = True
+; Seconds between checks. Minimum 30.
 CheckIntervalSecs = 60

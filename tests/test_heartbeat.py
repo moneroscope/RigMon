@@ -227,4 +227,4 @@ def test_health_line():
         configured=True, last_ok_age_secs=900, last_error="HTTP 404", failures_in_a_row=3
     )
     assert failing.status is health.Status.WARNING
-    assert "HTTP 404" in failing.detail
+    assert "HTTP 404" in failing.problem

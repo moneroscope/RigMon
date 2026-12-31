@@ -86,12 +86,10 @@ def _callbacks(markup):
 def test_menu_offers_add_and_a_remove_per_miner():
     from rigmon.bot import keyboards
 
-    markup = keyboards.watcher_menu(
-        currently_active=True, watched=("rig-a", "rig-b", "rig-c")
-    )
-    labels = _labels(markup)
-    assert any("Add miner" == label for label in labels)
-    assert sum(1 for label in labels if label.startswith("Remove")) == 3
+    labels = _labels(keyboards.watcher_menu(currently_active=True, has_miners=True))
+    assert "Add miner" in labels and "Remove a miner" in labels
+    names = _labels(keyboards.watcher_remove_menu(("rig-a", "rig-b", "rig-c")))
+    assert names[:3] == ["Remove rig-a", "Remove rig-b", "Remove rig-c"]
 
 
 def test_remove_buttons_reference_a_key_not_a_name_or_index():
@@ -99,7 +97,7 @@ def test_remove_buttons_reference_a_key_not_a_name_or_index():
     from rigmon.bot import keyboards
 
     name = "a:name:with:colons"
-    markup = keyboards.watcher_menu(currently_active=True, watched=(name,))
+    markup = keyboards.watcher_remove_menu((name,))
     expected = f"wat:rm:{keyboards.watch_key(name)}"
     assert expected in _callbacks(markup)
     assert expected.count(":") == 2
@@ -173,7 +171,7 @@ def test_old_state_files_without_missing_still_load():
 def test_long_names_are_truncated_in_labels():
     from rigmon.bot import keyboards
 
-    markup = keyboards.watcher_menu(currently_active=True, watched=("x" * 60,))
+    markup = keyboards.watcher_remove_menu(("x" * 60,))
     for label in _labels(markup):
         assert len(label) <= 40
 
@@ -181,7 +179,7 @@ def test_long_names_are_truncated_in_labels():
 def test_menu_with_no_miners_still_offers_add():
     from rigmon.bot import keyboards
 
-    labels = _labels(keyboards.watcher_menu(currently_active=False, watched=()))
+    labels = _labels(keyboards.watcher_menu(currently_active=False))
     assert "Add miner" in labels
     assert not any(label.startswith("Remove") for label in labels)
 
@@ -189,8 +187,6 @@ def test_menu_with_no_miners_still_offers_add():
 def test_every_watcher_callback_fits_the_limit():
     from rigmon.bot import keyboards
 
-    markup = keyboards.watcher_menu(
-        currently_active=True, watched=tuple(f"miner-{i}" for i in range(20))
-    )
+    markup = keyboards.watcher_remove_menu(tuple(f"miner-{i}" for i in range(20)))
     for data in _callbacks(markup):
         assert len(data.encode()) <= 64

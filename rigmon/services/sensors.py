@@ -182,7 +182,7 @@ LEGACY_SUBFOLDERS: tuple[str, ...] = (
     ".",
 )
 
-# Populated by _open_handle so /sensors can explain a failure instead of just
+# Populated by _open_handle so /debug can explain a failure instead of just
 # reporting nothing.
 _diagnostics: list[str] = []
 
@@ -459,7 +459,7 @@ def reset() -> None:
     """Clear the cached handle and allow another load attempt.
 
     ``_unavailable`` latched permanently on the first failure, so adding the
-    DLLs and re-running /sensors could not work without restarting the bot.
+    DLLs and re-running /debug could not work without restarting the bot.
     """
     global _handle, _library, _unavailable, _chosen_sensor
     with _lock:
@@ -610,15 +610,6 @@ def select_temperature(
     return winner.value, winner.name
 
 
-def explain_selection(samples: list[SensorSample]) -> list[tuple[str, int, str]]:
-    """Score every sensor, for the /sensors diagnostic. Highest first."""
-    rows = []
-    for sample in samples:
-        score, reason = score_sensor(sample)
-        rows.append((sample.name, score, reason))
-    return sorted(rows, key=lambda row: row[1], reverse=True)
-
-
 def score_vrm(sample: SensorSample) -> tuple[int, str]:
     """Score one sensor as a VRM temperature candidate."""
     if is_excluded(sample.name):
@@ -673,7 +664,7 @@ def sample_all() -> list[SensorSample]:
 
     Holds the module lock for the whole read. /live, the alarm job, /health
     and /rig sample from separate worker threads, LibreHardwareMonitor is not
-    thread-safe, and /sensors calls reset(), which closes the handle. Without
+    thread-safe, and /debug calls reset(), which closes the handle. Without
     the lock a reset could close the handle in the middle of another read.
     """
     with _lock:
@@ -778,7 +769,7 @@ def _warn_no_sensor(samples: list[SensorSample]) -> None:
     elif elevated is True:
         detail += " (This process IS elevated, so elevation is not the cause.)"
 
-    logger.warning("No usable CPU temperature. %s Run /sensors for the full list.", detail)
+    logger.warning("No usable CPU temperature. %s Run /debug for the full list.", detail)
 
 
 def chosen_sensor() -> str | None:
@@ -787,7 +778,7 @@ def chosen_sensor() -> str | None:
 
 
 def list_sensors() -> list[tuple[str, str, float | None]]:
-    """Every sensor on every device, for the /sensors diagnostic command."""
+    """Every sensor on every device, for the /debug diagnostic command."""
     found: list[tuple[str, str, float | None]] = []
     with _lock:
         computer = _get_handle()

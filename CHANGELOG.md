@@ -1,7 +1,34 @@
 # Changelog
 
-Versions are `MAJOR.MINOR.PATCH`. 5.x is the rewrite of the 4.3.6 bot; see
-`docs/MIGRATION.md`.
+Versions are `MAJOR.MINOR.PATCH`.
+
+## 5.18.0
+
+- **`/history`**: outages, hashrate per day and events of the last 7 days, or
+  30 days by week. Events are outages, temperature and pool alerts, automatic
+  restarts and payouts. "Rig offline" is any time the bot was not running for
+  5 minutes or longer. Recording starts with this version, in the new runtime
+  file `rigmon_history.json`, which is ignored by git.
+- **Every screen has the same layout**: a dot and one sentence on top, then
+  aligned blocks, then Refresh and Home. Submenus have Back and Home.
+  - `/miners` counts the miners you monitor as online and offline, and shows a
+    card for each miner. Wallet addresses are shortened; **Full wallets** sends
+    them complete, ready to copy.
+  - `/earnings` shows every figure once. Its expected income is the same
+    calculation as `/forecast`.
+  - `/health` explains each problem at the top, worst first. A node that is
+    not synced is now red.
+  - `/rig` shows hashrate, computer and node. The computer's readings stay
+    visible when xmrig-proxy does not answer.
+  - `/watcher` shows which miners are online, `/updater` the installed versions.
+- Removed commands that only repeated a button: `/stats` (see `/earnings`),
+  `/rollback` (in `/updater`), `/sensors` and `/resetstate` (in `/debug`),
+  `/turn_off_rig` and `/restart_rig` (in `/power`).
+- Fix: a button pressed while the rig was offline arrives minutes late and
+  crashed the handler. Screens now open anyway. A late press that could change
+  the rig is ignored with a message, except Cancel and Abort.
+- The example config files explain every value: what to enter, where to find it
+  and whether it is required.
 
 ## 5.17.2
 

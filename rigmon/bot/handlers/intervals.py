@@ -27,6 +27,8 @@ MIN_INTERVAL_SECS = 30
 MAX_INTERVAL_SECS = 3600
 
 JOBS = ("watcher", "alerts")
+# What the screens call them.
+JOB_LABELS = {"watcher": "Miners", "alerts": "Alerts"}
 
 
 def reschedule(context_or_app, job_name: str, seconds: int) -> bool:
@@ -108,10 +110,30 @@ def _refresh_alert_interval(context_or_app, seconds: int) -> None:
     )
 
 
-def _current(job_name: str, settings) -> int:
-    if job_name == "watcher":
-        return watcher_handlers.check_interval_secs()
-    return settings.alerts.check_interval_secs
+def intervals_body(context: ContextTypes.DEFAULT_TYPE) -> str:
+    """How often each check runs. Shared by /interval and /settings."""
+    settings = get_state(context).settings
+    rows = [
+        (
+            JOB_LABELS[name],
+            formatting.every(current_interval(name, settings))
+            if context.job_queue.get_jobs_by_name(name)
+            else "off",
+        )
+        for name in JOBS
+    ]
+    return formatting.section("Check intervals", rows)
+
+
+def changed_note(job_name: str, seconds: int, applied: bool) -> str:
+    """What a new interval did."""
+    label = f"<b>{JOB_LABELS[job_name]}</b>"
+    if applied:
+        return f"{constants.GREEN_CIRCLE} {label}: checked {formatting.every(seconds)} from now on."
+    return (
+        f"{constants.ORANGE_CIRCLE} {label}: saved {formatting.every(seconds)}, but this "
+        "check is off. See [Alerts] Enabled in config.ini."
+    )
 
 
 async def interval(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -119,15 +141,11 @@ async def interval(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     settings = get_state(context).settings
 
     if not context.args:
-        message = formatting.headline("Job intervals")
-        for name in JOBS:
-            scheduled = bool(context.job_queue.get_jobs_by_name(name))
-            state = f"{_current(name, settings)}s" if scheduled else "not scheduled"
-            message += formatting.field(name, state)
-        message += (
-            "\n\nSet one with <code>/interval watcher 120</code>."
-            f"\nRange: {MIN_INTERVAL_SECS}-{MAX_INTERVAL_SECS} seconds."
-            "\nChanges apply immediately and are written to the config file."
+        message = (
+            f"{intervals_body(context)}\n\n"
+            "Change one with <code>/interval watcher 120</code> or "
+            "<code>/interval alerts 120</code>, in seconds "
+            f"({MIN_INTERVAL_SECS} to {MAX_INTERVAL_SECS})."
         )
         await guards.send(update, context, message)
         return
@@ -143,9 +161,9 @@ async def interval(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await guards.send(
             update,
             context,
-            f"<b>{formatting.esc(job_name)}</b> runs every "
-            f"{_current(job_name, settings)}s.\nSet it with "
-            f"<code>/interval {formatting.esc(job_name)} 120</code>.",
+            f"<b>{JOB_LABELS[job_name]}</b>: checked "
+            f"{formatting.every(current_interval(job_name, settings))}.\nChange it with "
+            f"<code>/interval {job_name} 120</code>.",
         )
         return
 
@@ -165,16 +183,4 @@ async def interval(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     applied = apply_interval(context, job_name, seconds)
-
-    if applied:
-        message = (
-            f"{constants.GREEN_CIRCLE} <b>{formatting.esc(job_name)}</b> now runs every "
-            f"{seconds}s. Saved to config."
-        )
-    else:
-        message = (
-            f"{constants.ORANGE_CIRCLE} Saved {seconds}s for "
-            f"<b>{formatting.esc(job_name)}</b>, but that job is not currently "
-            f"scheduled. Check [Alerts] Enabled."
-        )
-    await guards.send(update, context, message)
+    await guards.send(update, context, changed_note(job_name, seconds, applied))

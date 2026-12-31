@@ -1,22 +1,32 @@
-; Copy to config_watcher.ini. Created automatically on first run if absent.
+; Settings for miner up/down alerts and the /live message.
+;
+; You normally don't need to edit this file. The bot creates it on first run,
+; and you change it from Telegram with /watcher, /watch, /unwatch and
+; /interval. To prepare it by hand, copy it to config_watcher.ini.
+;
+; Put comments on their own line, starting with ; as here. Text after a value
+; on the same line becomes part of the value.
 
 [WatcherActive]
-; Whether miner up/down notifications are sent.
+; True: a message when a watched miner goes down or comes back.
+; From Telegram: /watcher
 Active = False
-; Seconds between checks. Minimum enforced value is 30.
+; Seconds between checks. Minimum 30. From Telegram: /interval watcher 300
 CheckIntervalSecs = 300
-; Consecutive checks a miner must be missing before DOWN is reported. A
-; restarted xmrig-proxy reports no miners for a few seconds while rigs
-; reconnect; 1 would report every rig DOWN and then UP each time.
+; How many checks in a row a miner must be missing before it is reported DOWN.
+; With 1 you also get alerts for every short reconnect.
 DownAfterChecks = 2
 
 [LiveStatus]
-; How often the pinned /live message updates, in seconds. Minimum 30.
+; Seconds between updates of the pinned /live message. Minimum 30. Restart the
+; bot after changing it.
 IntervalSecs = 60
-; Written by the bot when you send /live. Leave them alone.
+; Filled in by the bot when you send /live. Leave both alone.
 ChatId =
 MessageId =
 
 [MinersToWatch]
-; Comma-separated miner names. Manage from Telegram with /watch and /unwatch.
+; Names of the miners to watch, separated by commas, as /miners shows them.
+; Capital letters don't matter. From Telegram: /watch and /unwatch
+; Example: rig-a, rig-b
 Miners =

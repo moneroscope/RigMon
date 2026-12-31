@@ -56,7 +56,7 @@ async def test_a_retired_rig_does_not_keep_the_dot_orange():
     text = _status(workers=_workers(stale=("OLD-RIG",)))
     assert constants.GREEN_CIRCLE in text.split("\n")[0]
     assert "OLD-RIG" not in text
-    assert "0 down" in text
+    assert "offline" not in text
 
 
 async def test_a_rig_that_never_shared_is_not_counted_down():
@@ -66,26 +66,25 @@ async def test_a_rig_that_never_shared_is_not_counted_down():
 
 async def test_last_share_in_seconds_is_understood_too():
     text = _status(workers=_workers(down=("RIG-03",), last_hash_ms=int(NOW - 600)))
-    assert "Down: RIG-03" in text
+    assert "Offline   RIG-03, 10 min ago" in text
 
 
 async def test_all_good_is_green_and_complete():
-    text = _status()
-    assert constants.GREEN_CIRCLE in text.split("\n")[0]
-    assert "18.4 kH/s" in text
-    assert "2 up · 0 down" in text
-    assert "57.6" in text and "81.0" in text
-    assert "synced at 3,312,345" in text
-    assert "0.0123 XMR" in text
-    assert "1.85€" in text
-    assert "150.00€" in text
+    assert _status() == (
+        "🟢 <b>2 online · 18.40 kH/s</b>\n\n"
+        "<pre>CPU       57.6 °C 🟢\n"
+        "VRM       81.0 °C 🟠\n"
+        "Node      synced 🟢\n"
+        "Unpaid    0.01235 XMR · 1.85 €\n"
+        "1 XMR     150.00 €</pre>"
+    )
 
 
 async def test_a_rig_down_is_orange_and_named():
     text = _status(workers=_workers(down=("RIG-03",)))
     assert constants.ORANGE_CIRCLE in text.split("\n")[0]
-    assert "1 down" in text
-    assert "Down: RIG-03" in text
+    assert "2 online · 1 offline" in text
+    assert "Offline   RIG-03, 10 min ago" in text
 
 
 async def test_many_rigs_down_are_shortened():
@@ -101,20 +100,24 @@ async def test_nothing_mining_is_red():
 async def test_proxy_unreachable_is_red():
     text = _status(summary=None, workers=None)
     assert constants.RED_CIRCLE in text.split("\n")[0]
-    assert "Rigs:</b> unknown" in text
+    assert "xmrig-proxy is not answering" in text
 
 
 async def test_node_problems_are_orange():
-    assert "unreachable" in _status(node=None)
+    assert "Node      not answering" in _status(node=None)
     unsynced = _status(node=NodeInfo(height=5, synchronized=False))
     assert "not synced" in unsynced
     assert constants.ORANGE_CIRCLE in unsynced.split("\n")[0]
 
 
+async def test_an_unknown_sync_state_is_not_called_synced():
+    assert "Node      unknown" in _status(node=NodeInfo(height=5, synchronized=None))
+
+
 async def test_missing_pool_data_is_simply_left_out():
     text = _status(unpaid_xmr=None, price_eur=None)
     assert "Unpaid" not in text
-    assert "XMR:</b>" not in text
+    assert "1 XMR" not in text
 
 
 async def test_hostile_rig_names_are_escaped():
@@ -155,7 +158,7 @@ def context(tmp_path, monkeypatch):
 async def test_live_sends_pins_and_remembers(context):
     await live.live(FakeUpdate(message=FakeMessage("/live")), context)
 
-    assert "Live status" in context.bot.sent[-1]
+    assert "2 online" in context.bot.sent[-1]
     message_id = 100 + len(context.bot.sent)
     assert context.bot.pinned == [message_id]
     assert live.location() == (1, message_id)
@@ -240,7 +243,7 @@ async def test_the_refresh_button(context):
     query = FakeQuery("live:refresh")
     query.message.message_id = live.location()[1]
     await live.on_live_callback(FakeUpdate(query=query), context)
-    assert "Live status" in query.last
+    assert "2 online" in query.last
     assert query.last_markup is not None
 
 

@@ -1,5 +1,8 @@
 # Configuration reference
 
+The `.example` files explain what to enter; this is the full reference.
+Write values without quotes, and comments on a line of their own.
+
 Settings are read from `config.ini` in `RIGMON_HOME` (the working directory by
 default). Any setting with an environment variable listed below is read from
 the environment first — use that for secrets.
@@ -26,9 +29,9 @@ the environment first — use that for secrets.
 | Key | Env | Required | Description |
 |---|---|---|---|
 | `MainNodeURL` | `RIGMON_NODE_URL` | yes | Public address of the rig, e.g. `https://rig.example.net`. A plain `http://` value logs a warning at startup. |
-| `XmrigProxyNodePort` | `RIGMON_NODE_PORT` | no (18089) | monerod RPC port. |
+| `XmrigProxyNodePort` | `RIGMON_NODE_PORT` | no (18089) | monerod RPC port. Not xmrig-proxy's, despite the name. |
 | `XmrigProxyApiPort` | `RIGMON_API_PORT` | no (15666) | xmrig-proxy HTTP API port. |
-| `BearerTokenPROD` | `RIGMON_BEARER_PROD` | when `Environment=PROD` | xmrig-proxy API token. |
+| `BearerTokenPROD` | `RIGMON_BEARER_PROD` | when `Environment=PROD` | The `access-token` in the `http` section of xmrig-proxy's `config.json`. |
 | `BearerTokenDEV` | `RIGMON_BEARER_DEV` | when `Environment=DEV` | Same, for development. |
 
 ### `[Temperature]`
@@ -36,7 +39,7 @@ the environment first — use that for secrets.
 | Key | Env | Required | Description |
 |---|---|---|---|
 | `LibraryFolder` | `RIGMON_SENSOR_LIB` | no (`sensors`) | Folder holding the monitoring DLLs. Relative paths resolve against the bot folder. Created on first run with a README. |
-| `CpuSensorNames` | — | no | **Optional override. Leave empty.** Selection is automatic and hardware-agnostic. Only set this if the automatic choice is wrong on your board; `/sensors` lists every candidate with its score. |
+| `CpuSensorNames` | — | no | **Optional override. Leave empty.** Selection is automatic and hardware-agnostic. Only set this if the automatic choice is wrong on your board; **Sensors** in `/debug` lists every candidate with its score. |
 | `VrmSensorNames` | — | no | Same, for the motherboard VRM/MOSFET sensor. |
 | `AutoUnblock` | — | no (True) | Before loading, remove Windows' downloaded-from-the-internet mark (`Zone.Identifier`) from every `*.dll` in the folder the library is found in — recursively for the dedicated sensors folder, that folder only for a legacy location. Same effect as `Unblock-File`. `False` refuses blocked DLLs as before. |
 
@@ -100,7 +103,7 @@ restarted. Stop it through `/proc` instead if you want it to stay down.
 
 | Key | Required | Description |
 |---|---|---|
-| `Miners` | no | Comma-separated worker names for the per-miner breakdown in `/stats`. Empty means wallet-wide statistics only. Previously hardcoded in source. |
+| `Miners` | no | Comma-separated worker names for the per-miner lines in `/earnings`. Empty shows totals only. |
 | `PayoutAlerts` | no (True) | Send a message when MoneroOcean pays you: the amount in XMR and EUR, the total paid, and the payout number. |
 | `PayoutCheckSecs` | no (900) | How often to check for a payout. Minimum 300. |
 
@@ -169,10 +172,6 @@ To start again from the current pools, stop the bot, delete
 Only the line being changed is touched; every comment, blank line and the
 key order stay as you wrote them, and Windows line endings are kept. A new key
 goes at the end of its section, and a new section at the end of the file.
-
-Before 5.13 these edits rewrote the whole file and silently dropped every
-comment. If your `config.ini` lost its notes, copy them back from
-`config.ini.example`; they will stay from now on.
 
 ## config_watcher.ini
 
@@ -277,22 +276,39 @@ state so it survives a restart: which miners are up and how many checks they
 have been missing, alarm levels and peaks, and which processes you stopped
 through `/proc`. It is written after any watcher change, after every alarm
 check and whenever the supervisor's state changes, and read once at startup.
-Files from earlier versions load without change.
 
 Each package folder also gets `<name>.version.json` from `/updater`,
 recording the installed release tag, the asset and when it was installed.
 `<name>.version.json.previous` sits beside `<name>.exe.previous` for rollback.
 Safe to delete; the version then shows as unknown until the next update.
 
-Not something you normally edit. Delete it, or run `/resetstate`, to start
+Not something you normally edit. Delete it, or press **Reset saved state** in `/debug`, to start
 clean. State older than six hours is ignored automatically.
+
+### History
+
+`rigmon_history.json` holds what `/history` shows, for 30 days. There is
+nothing to configure. It starts empty and survives updates, restarts and
+**Reset saved state**; delete it while the bot is stopped to start over.
+
+- **Hashrate** is xmrig-proxy's 10-minute average, all miners together, read
+  every 10 minutes and averaged per day. While the proxy does not answer, has
+  just started, or the bot is not running, there is no reading. That time does
+  not lower the average; it shows as an outage instead. With the proxy running
+  and no miner connected, the reading is 0.
+- **Outages** are times when the rig, xmrig-proxy or a monitored miner was
+  offline. Overlapping ones count once. "Rig offline" means the bot was not
+  running for 5 minutes or longer, whatever the reason.
+- The start and end times are those of the alerts. Miners appear only while
+  the watcher is on, the proxy only while `[Alerts]` is enabled, payouts only
+  with payout alerts, and nothing is recorded during the quiet time after an
+  update or restart you started.
 
 ## Logging
 
 Rotating file at `bot_log.log`, 1 MB per file, 10 files kept. The `rigmon`
-logger does not propagate to the root logger, so `RIGMON_CONSOLE_LOG=0` now
-actually silences the console — in 4.3.6 `logging.basicConfig()` meant the
-console flag had no effect.
+logger does not propagate to the root logger, so `RIGMON_CONSOLE_LOG=0`
+silences the console.
 
 ## What is read
 
@@ -309,7 +325,7 @@ VRM sensors are scored the same vendor-neutral way as CPU ones:
 | Power stage | `power stage` | `Power Stage` |
 | Voltage regulator | `vr` | `VR T1` |
 
-A board with no VRM sensor reports `UNKNOWN` in `/health` rather than a
+A board with no VRM sensor shows "no sensor" in `/health` rather than a
 problem, and the line is simply omitted from `/rig`.
 
 ## Hardware monitoring library
@@ -343,14 +359,13 @@ every file inside it, and .NET refuses to load a blocked assembly without
 saying why:
 
 ```powershell
-cd C:\MONERO\tgBot
+cd C:\XMR\rigmon
 Unblock-File .\LibreHardwareMonitor.zip
-Expand-Archive .\LibreHardwareMonitor.zip -DestinationPath .\lib -Force
-Get-ChildItem .\lib -Recurse -Filter *.dll | Unblock-File
+Expand-Archive .\LibreHardwareMonitor.zip -DestinationPath .\sensors -Force
+Get-ChildItem .\sensors -Recurse -Filter *.dll | Unblock-File
 ```
 
-`lib\` is one of the searched folders. The GUI executable can stay; it is
-ignored.
+The GUI executable can stay; the bot ignores it.
 
 ### Sensors listed but every value is 0 or blank
 
@@ -397,13 +412,10 @@ bot, which no longer needs that driver at all. Check your XMRig startup log for
 
 ### No conflict between the bot and XMRig
 
-Older advice, including earlier versions of these docs, said to start the bot
-before XMRig because both needed WinRing0 and only one process could hold it.
+LibreHardwareMonitor uses PawnIO; XMRig uses WinRing0. They are separate
+drivers. Run them in any order, at the same time.
 
-**That no longer applies.** LibreHardwareMonitor uses PawnIO; XMRig uses
-WinRing0. They are separate drivers. Run them in any order, at the same time.
-
-### When /sensors reports nothing
+### When no sensors are found
 
 Run on the rig:
 
@@ -422,10 +434,10 @@ The four common causes, in rough order of likelihood:
 | Worked before you added the DLLs, not after | Windows blocked the downloaded file; .NET refuses blocked assemblies silently | `Unblock-File -Path .\LibreHardwareMonitorLib.dll, .\HidSharp.dll` |
 | "found but would not load" | A dependency is missing, or the DLL targets a .NET version pythonnet did not load | Copy every `.dll` from the archive; use the **net472** build |
 | Library loads, zero sensors | Process not elevated | Run via the elevated shortcut |
-| Reading ~27 °C too high | Tctl offset — applies to Threadripper and some 1000/2000-series parts. **Not** Ryzen 5000/7000, where Tctl equals Tdie | Set `CpuSensorNames` to a Tdie or package sensor from `/sensors` |
+| Reading ~27 °C too high | Tctl offset — applies to Threadripper and some 1000/2000-series parts. **Not** Ryzen 5000/7000, where Tctl equals Tdie | Set `CpuSensorNames` to a Tdie or package sensor from **Sensors** in `/debug` |
 | Plausible but wrong number on a recent CPU | OpenHardwareMonitor does not know AMD family 19h (Zen 3+) or Alder Lake onwards, and misreports rather than failing | Install LibreHardwareMonitor; it is not optional on these parts |
 
-`/sensors` clears the cached failure before each run, so adding the DLLs and
+**Sensors** in `/debug` clears the cached failure before each run, so adding the DLLs and
 re-running works without restarting the bot.
 
 ## Temperature thresholds per CPU
@@ -447,7 +459,7 @@ idle, the reading is more likely wrong than the cooling.
 
 ### Which sensor gets picked
 
-On a multi-die part (two-CCD Ryzen, for example) `/sensors` shows `Core (Tctl/Tdie)`
+On a multi-die part (two-CCD Ryzen, for example) **Sensors** in `/debug` shows `Core (Tctl/Tdie)`
 alongside `CCD1 (Tdie)` and `CCD2 (Tdie)`. The package sensor is selected
 automatically and is the right one: it reflects the hottest die, so one hot CCD
 still trips the alarm. Leave `CpuSensorNames` empty.
@@ -460,8 +472,8 @@ Two processes are polling the same bot token. Telegram permits exactly one, and
 terminates whichever it decides is the loser — so commands go unanswered
 seemingly at random, because the other instance is receiving them.
 
-Almost always an old copy still running: the previous `main.py`, a startup
-shortcut, or a scheduled task.
+Almost always a second copy still running, from a startup shortcut or a
+scheduled task.
 
 ```powershell
 Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" |
@@ -503,19 +515,37 @@ Nothing in the bot can work around this: it cannot report a network outage over
 the network. Once resolution returns, polling resumes and an
 "Telegram reachable again" line appears in the log.
 
+### xmrig-proxy unreachable and the internet fails too
+
+`bot_log.log` shows which came first. Timeouts on `http://127.0.0.1:15666`
+never leave the rig, so if they start before the outside connections fail, the
+fault is in the rig, not at the provider. A failing network adapter or its
+driver is a common cause, even one that is not in use.
+
+Before restarting, which wipes the evidence, look for driver errors:
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2,3; StartTime=(Get-Date).AddHours(-3)} |
+  Group-Object ProviderName, Id | Sort-Object Count -Descending | Format-Table Count, Name -AutoSize
+```
+
+A network driver that repeats hundreds of times is the suspect. If the adapter
+is not needed, disable it in Device Manager or unplug it.
+
 ## /health sections
 
-Checks are grouped rather than listed flat:
+The top line gives the verdict. Under it, each problem or missing reading is
+explained in a sentence, worst first. Then every check follows, grouped:
 
 | Section | Covers |
 |---|---|
 | Mining | xmrig-proxy reachability, connected miners, process states |
 | Node | monerod reachability and chain sync |
-| System | CPU temperature, VRM temperature, disk space |
-| Security | Whether the proxy API is exposed, and over what |
+| Computer | CPU temperature, VRM temperature, disk space, heartbeat |
+| Security | Whether the proxy API is exposed, and over what; whether the wallet is unchanged |
 
-**VRM MOS is informational.** It is shown with its colour but marked `(info)`,
-never counted as a problem, and never changes the overall verdict. Two reasons:
+**VRM is informational.** It is shown with its colour, but never counted as a
+problem, and never changes the overall verdict. Two reasons:
 a warm power stage is worth seeing but is not a reason for the whole rig to read
 as unhealthy, and many boards expose no VRM sensor at all — those should not
 look broken.

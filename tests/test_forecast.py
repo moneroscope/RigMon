@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 import pytest
 
 from rigmon.bot import formatting
@@ -126,53 +124,66 @@ def test_durations_read_naturally(days, text):
     assert forecast.describe_duration(days) == text
 
 
-def test_eta_is_a_date_from_now():
-    start = datetime(2026, 11, 8, 12, 0)
-    assert forecast.eta(10, start) == datetime(2026, 11, 18, 12, 0)
-    assert forecast.eta(365 * 1000, start) is None
-
-
 # --- The message -------------------------------------------------------------------
+
+def _body(text):
+    """Everything above the Updated line."""
+    return text.split("\n\n<i>Updated")[0]
+
 
 def test_message_with_a_target():
     rate = forecast.Rate(0.01, forecast.SOURCE_PROXY, hashrate_hs=18_400, difficulty=412 * 10**9)
     goal = forecast.target(5.325, rate, current_total_xmr=1.325)
     text = formatting.forecast_message(
-        rate, 150.0, goal=goal, unpaid_xmr=0.0123, now=datetime(2026, 11, 8)
+        rate, 150.0, basis="At 18.40 kH/s, 24-hour average", goal=goal
     )
-    assert "Per day" in text and "0.0100 XMR" in text
-    assert "18.40 kH/s" in text
-    assert "412.0 G" in text
-    assert "5.3250 XMR" in text
-    assert "798.75€" in text
-    assert "532 days" in text or "533 days" in text
-    assert "400 days" in text
-    assert "13 Dec 2027" in text
-    assert "Unpaid at the pool" in text
+    assert _body(text) == (
+        "🟢 <b>About 0.01000 XMR a day · 1.50 €</b>\n\n"
+        "<b>Expected income</b>\n"
+        "<pre>              XMR         €\n"
+        "Day       0.01000      1.50\n"
+        "Week      0.07000     10.50\n"
+        "Month     0.30000     45.00\n"
+        "Year      3.65000    547.50</pre>\n"
+        "<i>At 18.40 kH/s, 24-hour average</i>\n\n"
+        "<b>Target: 5.32500 XMR · 798.75 €</b>\n"
+        "<pre>From zero    532 days (~1.5 years)\n"
+        "With total   400 days (~1.1 years)</pre>"
+    )
 
 
 def test_message_without_a_target_suggests_one():
     rate = forecast.Rate(0.01, forecast.SOURCE_PROXY, hashrate_hs=18_400, difficulty=1)
     text = formatting.forecast_message(rate, None)
     assert "/forecast 5.325" in text
+    assert "Target" not in text
     assert "€" not in text
 
 
 def test_message_without_any_rate_explains():
-    assert "No rate" in formatting.forecast_message(None, 150.0)
+    text = formatting.forecast_message(None, 150.0)
+    assert text.startswith("🔴")
+    assert "No forecast" in text
 
 
 def test_a_reached_target_says_so():
     rate = forecast.Rate(0.01, forecast.SOURCE_PROXY)
     goal = forecast.target(1.0, rate, current_total_xmr=2.0)
-    assert "already above" in formatting.forecast_message(rate, None, goal=goal)
+    assert "With total   already reached" in formatting.forecast_message(rate, None, goal=goal)
+
+
+def test_an_unknown_total_is_left_out():
+    rate = forecast.Rate(0.01, forecast.SOURCE_PROXY)
+    goal = forecast.target(1.0, rate, current_total_xmr=None)
+    text = formatting.forecast_message(rate, None, goal=goal)
+    assert "From zero" in text and "With total" not in text
 
 
 def test_the_message_has_balanced_tags():
     rate = forecast.Rate(0.01, forecast.SOURCE_POOL, hashrate_hs=1, difficulty=1)
     goal = forecast.target(5.0, rate, current_total_xmr=1.0)
-    text = formatting.forecast_message(rate, 150.0, goal=goal, unpaid_xmr=0.1)
-    for tag in ("b", "u", "i"):
+    text = formatting.forecast_message(rate, 150.0, goal=goal, basis="x")
+    for tag in ("b", "pre", "i"):
         assert text.count(f"<{tag}>") == text.count(f"</{tag}>"), tag
 
 
@@ -228,23 +239,23 @@ async def _run(tmp_path, args=()):
 async def test_moneroocean_difficulty_is_used_when_the_node_has_none(tmp_path, monkeypatch):
     _patch_sources(monkeypatch, difficulty=None, pool_difficulty=300 * 10**9)
     text = await _run(tmp_path, ["5.325"])
-    assert "No rate" not in text
-    assert "difficulty from MoneroOcean" in text
+    assert "No forecast" not in text
     assert "3,082 days" in text
 
 
 @pytest.mark.asyncio
 async def test_moneroocean_difficulty_is_used_when_the_node_is_down(tmp_path, monkeypatch):
     _patch_sources(monkeypatch, node_up=False, pool_difficulty=300 * 10**9)
-    assert "difficulty from MoneroOcean" in await _run(tmp_path)
+    # 10 kH/s at 300 G.
+    assert "About 0.00173 XMR" in await _run(tmp_path)
 
 
 @pytest.mark.asyncio
 async def test_the_node_difficulty_wins_when_both_exist(tmp_path, monkeypatch):
     _patch_sources(monkeypatch, pool_difficulty=999 * 10**9)
     text = await _run(tmp_path)
-    assert "difficulty from your node" in text
-    assert "300.0 G" in text
+    # 300 G from the node, not 999 G from the pool.
+    assert "About 0.00173 XMR" in text
 
 
 @pytest.mark.asyncio
@@ -255,15 +266,15 @@ async def test_the_pool_hashrate_is_used_when_the_proxy_is_down(tmp_path, monkey
         pool_raw={"amtPaid": XMR, "amtDue": 0, "hash": 10_000},
     )
     text = await _run(tmp_path)
-    assert "pool's reported 10.00 kH/s" in text
+    assert "At 10.00 kH/s, reported by the pool" in text
 
 
 @pytest.mark.asyncio
 async def test_no_rate_says_exactly_what_is_missing(tmp_path, monkeypatch):
     _patch_sources(monkeypatch, difficulty=None, pool_difficulty=None)
     text = await _run(tmp_path, ["5.325"])
-    assert "No rate" in text
-    assert "Proxy hashrate:</b> 10.00 kH/s" in text
+    assert "No forecast" in text
+    assert "Proxy hashrate: 10.00 kH/s" in text
     assert "monerod answered without a difficulty" in text
     assert "MoneroOcean did not answer" in text
 
@@ -285,7 +296,7 @@ async def test_forecast_command_takes_the_amount(tmp_path, monkeypatch):
 
     text = context.bot.sent[-1]
     assert "Target" in text
-    assert "5.3250 XMR" in text
+    assert "5.32500 XMR" in text
     # 10 kH/s at 300 G: 0.001728 XMR/day, so 5.325 XMR takes ~3,082 days.
     assert "3,082 days" in text
     # Total earned 1.325, so 4.0 XMR to go: ~2,315 days.
@@ -298,7 +309,8 @@ async def test_forecast_without_an_amount(tmp_path, monkeypatch):
     context = FakeContext(make_settings(tmp_path))
     await stats_handler.forecast(FakeUpdate(message=FakeMessage("/forecast")), context)
     text = context.bot.sent[-1]
-    assert "Per day" in text
+    assert "Year" in text
+    assert "At 10.00 kH/s, 24-hour average" in text
     assert "Target" not in text
 
 
@@ -309,3 +321,33 @@ async def test_a_bad_amount_gets_usage(tmp_path, monkeypatch):
     context.args = ["lots"]
     await stats_handler.forecast(FakeUpdate(message=FakeMessage("/forecast lots")), context)
     assert "Usage" in context.bot.sent[-1]
+
+
+@pytest.mark.asyncio
+async def test_refresh_keeps_the_amount(tmp_path, monkeypatch):
+    from rigmon.bot.handlers import views
+    from tests.fakes import FakeQuery
+
+    _patch_sources(monkeypatch)
+    context = FakeContext(make_settings(tmp_path))
+    context.args = ["5,325"]
+    await stats_handler.forecast(FakeUpdate(message=FakeMessage("/forecast 5,325")), context)
+    data = context.bot.markups[-1].inline_keyboard[0][0].callback_data
+    assert data == "view:forecast:5.325"
+
+    query = FakeQuery(data)
+    await views.on_view_callback(FakeUpdate(query=query), context)
+    assert "Target: 5.32500 XMR" in query.last
+    assert query.last_markup.inline_keyboard[0][0].callback_data == data
+
+
+@pytest.mark.asyncio
+async def test_refresh_without_an_amount(tmp_path, monkeypatch):
+    from rigmon.bot.handlers import views
+    from tests.fakes import FakeQuery
+
+    _patch_sources(monkeypatch)
+    query = FakeQuery("view:forecast")
+    await views.on_view_callback(FakeUpdate(query=query), FakeContext(make_settings(tmp_path)))
+    assert "Expected income" in query.last
+    assert "Target" not in query.last

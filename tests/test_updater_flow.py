@@ -216,4 +216,4 @@ def test_rollback_screen_without_backups_explains_itself(settings):
 
 async def test_the_menu_route_returns_to_the_package_list(settings):
     query = await run("upd:menu", settings)
-    assert "Software Updater" in query.last
+    assert "Update a program" in query.last

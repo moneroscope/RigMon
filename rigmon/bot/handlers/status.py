@@ -1,4 +1,4 @@
-"""Read-only status commands: /start, /n, /a, /o, /s, /sensors.
+"""Read-only status commands: /miners, /a, /o, /rig, /n, /s.
 
 The old versions used ``try/except/finally`` where ``finally`` sent the
 message unconditionally, so the early ``return`` statements inside ``try`` did
@@ -16,12 +16,13 @@ import asyncio
 import logging
 import shutil
 
-from telegram import Update
+from telegram import InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from rigmon.bot import formatting, guards, keyboards
+from rigmon.bot.handlers import watcher
 from rigmon.bot.state import get_state
-from rigmon.services import price, proxy_api, temperature
+from rigmon.services import proxy_api, temperature
 
 logger = logging.getLogger(__name__)
 
@@ -63,34 +64,54 @@ MINER_VIEWS: dict[str, tuple[bool, bool]] = {
 }
 
 
-async def miners_content(context: ContextTypes.DEFAULT_TYPE, view: str) -> list[str]:
-    """Ready-to-send messages for one miner view, with an 'Updated' line.
+async def miners_content(
+    context: ContextTypes.DEFAULT_TYPE, view: str
+) -> tuple[list[str], InlineKeyboardMarkup]:
+    """Ready-to-send messages for one miner view, and its buttons.
 
     Shared by the commands and the Refresh button. Always issues one pair of
-    requests, even when only one section is shown, so the shortcuts cannot
+    requests, even when only one kind is shown, so the shortcuts cannot
     diverge from the merged view.
     """
     show_active, show_offline = MINER_VIEWS[view]
-    state = get_state(context)
-    miners_list, workers = await proxy_api.fetch_miners_and_workers(state)
-    # A list of complete messages: guards sends each as-is rather than
-    # re-splitting on lines, so no miner is cut in half.
+    miners_list, workers = await proxy_api.fetch_miners_and_workers(get_state(context))
+    # Count the monitored miners when there are any; otherwise every rig.
+    summary = None
+    watched = watcher.watched_miners()
+    if watched and miners_list is not None:
+        summary = formatting.watched_verdict(*watcher.watched_summary(miners_list, watched))
     messages = formatting.miners_messages(
+        miners_list,
+        workers,
+        show_active=show_active,
+        show_offline=show_offline,
+        summary=summary,
+        watched=watched,
+    )
+    found = formatting.wallets(
         miners_list, workers, show_active=show_active, show_offline=show_offline
     )
-    messages[-1] += "\n\n" + formatting.updated_line()
-    return messages
+    return messages, keyboards.miners_buttons(view, wallets=bool(found))
+
+
+async def wallets_content(context: ContextTypes.DEFAULT_TYPE, view: str) -> list[str]:
+    """The full wallet addresses behind one miner view."""
+    show_active, show_offline = MINER_VIEWS[view]
+    miners_list, workers = await proxy_api.fetch_miners_and_workers(get_state(context))
+    if workers is None:
+        return [formatting.fleet_verdict(None)]
+    return formatting.wallets_messages(
+        formatting.wallets(
+            miners_list, workers, show_active=show_active, show_offline=show_offline
+        )
+    )
 
 
 async def _render_miners(
     update: Update, context: ContextTypes.DEFAULT_TYPE, view: str
 ) -> None:
-    await guards.reply(
-        update,
-        context,
-        await miners_content(context, view),
-        reply_markup=keyboards.refresh_button(view),
-    )
+    messages, markup = await miners_content(context, view)
+    await guards.reply(update, context, messages, reply_markup=markup)
 
 
 async def miners(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -108,71 +129,71 @@ async def offline_miners(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     await _render_miners(update, context, "offline")
 
 
-async def _render_rig(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE,
-    *,
-    show_node: bool,
-    show_rig: bool,
-) -> None:
-    """Shared implementation for /rig, /n and /s."""
+# Refreshable rig views: name -> (show_node, show_rig).
+RIG_VIEWS: dict[str, tuple[bool, bool]] = {
+    "rig": (True, True),
+    "node": (True, False),
+    "summary": (False, True),
+}
+
+
+async def rig_content(context: ContextTypes.DEFAULT_TYPE, view: str) -> list[str]:
+    """Ready-to-send messages for /rig, /n or /s. Fetches only what is shown."""
+    show_node, show_rig = RIG_VIEWS[view]
     state = get_state(context)
-    settings = state.settings
 
-    info = eur = summary = None
-    uptime = free_disk = None
+    async def rig_part():
+        return await asyncio.gather(
+            proxy_api.fetch_summary(state),
+            _system_metrics(),
+            asyncio.to_thread(temperature.read_all, state.settings),
+        )
+
+    info = summary = uptime = free_disk = None
     temps = temperature.Temperatures()
-
     if show_node and show_rig:
-        info, eur, summary, metrics, temps = await asyncio.gather(
-            proxy_api.fetch_node_info(state),
-            price.get_monero_price_eur(),
-            proxy_api.fetch_summary(state),
-            _system_metrics(),
-            asyncio.to_thread(temperature.read_all, settings),
+        info, (summary, (uptime, free_disk), temps) = await asyncio.gather(
+            proxy_api.fetch_node_info(state), rig_part()
         )
-        uptime, free_disk = metrics
     elif show_node:
-        info, eur = await asyncio.gather(
-            proxy_api.fetch_node_info(state), price.get_monero_price_eur()
-        )
+        info = await proxy_api.fetch_node_info(state)
     else:
-        summary, metrics, temps = await asyncio.gather(
-            proxy_api.fetch_summary(state),
-            _system_metrics(),
-            asyncio.to_thread(temperature.read_all, settings),
-        )
-        uptime, free_disk = metrics
+        summary, (uptime, free_disk), temps = await rig_part()
 
-    await guards.send(
+    return formatting.rig_messages(
+        info,
+        summary,
+        uptime_secs=uptime,
+        free_disk_gib=free_disk,
+        cpu_temp=temps.cpu_celsius,
+        vrm_temp=temps.vrm_celsius,
+        has_vrm=temps.vrm is not None,
+        show_node=show_node,
+        show_rig=show_rig,
+    )
+
+
+async def _render_rig(
+    update: Update, context: ContextTypes.DEFAULT_TYPE, view: str
+) -> None:
+    await guards.reply(
         update,
         context,
-        formatting.rig_view(
-            info,
-            eur,
-            summary,
-            uptime_secs=uptime,
-            free_disk_gib=free_disk,
-            cpu_temp=temps.cpu_celsius,
-            cpu_sensor=temps.cpu.sensor if temps.cpu else None,
-            vrm_temp=temps.vrm_celsius,
-            vrm_sensor=temps.vrm.sensor if temps.vrm else None,
-            show_node=show_node,
-            show_rig=show_rig,
-        ),
+        await rig_content(context, view),
+        reply_markup=keyboards.refresh_button(view),
     )
 
 
 async def rig(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/rig — node status and rig performance in one message."""
-    await _render_rig(update, context, show_node=True, show_rig=True)
+    """/rig — hashrate, computer and node in one message."""
+    await _render_rig(update, context, "rig")
 
 
 async def node_info(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/n — shortcut to the node section only."""
-    await _render_rig(update, context, show_node=True, show_rig=False)
+    """/n — shortcut to the node part only."""
+    await _render_rig(update, context, "node")
 
 
 async def rig_summary(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/s — shortcut to the rig section only."""
-    await _render_rig(update, context, show_node=False, show_rig=True)
+    """/s — shortcut to the hashrate and computer parts."""
+    await _render_rig(update, context, "summary")

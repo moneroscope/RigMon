@@ -113,6 +113,8 @@ def test_callback_handlers_answer_the_query_first():
             if not node.name.startswith("on_") or "callback" not in node.name:
                 continue
             source = ast.dump(node)
-            if "answer" not in source:
-                problems.append(f"{path.name}: {node.name} never calls query.answer()")
+            if "attr='acknowledge'" not in source:
+                problems.append(f"{path.name}: {node.name} never calls guards.acknowledge()")
+            if "attr='answer'" in source:
+                problems.append(f"{path.name}: {node.name} calls query.answer(), which can raise")
     assert not problems, "\n".join(problems)

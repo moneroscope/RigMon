@@ -1,6 +1,6 @@
-"""/health, /log and /resetstate.
+"""/health, /debug and /log.
 
-Three commands that answer "what is going on" without needing access to the
+They answer "what is going on" without needing access to the
 machine. Every failure path elsewhere ends with "check bot_log.log", which
 until now meant getting onto the rig.
 """
@@ -61,8 +61,8 @@ async def health_check(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 HEALTH_VIEW = "health"
 
 
-async def health_content(context: ContextTypes.DEFAULT_TYPE) -> str:
-    """The /health report, with an 'Updated' line. Shared with Refresh."""
+async def health_content(context: ContextTypes.DEFAULT_TYPE) -> list[str]:
+    """Ready-to-send messages for /health. Shared with Refresh."""
     state = get_state(context)
     settings = state.settings
 
@@ -105,22 +105,7 @@ async def health_content(context: ContextTypes.DEFAULT_TYPE) -> str:
         )
     )
 
-    # Same layout as every status screen: the verdict first, details after.
-    message = formatting.verdict(report.overall.symbol, report.summary)
-    message += "\n\n" + formatting.headline("Health")
-
-    for section, checks in report.by_section():
-        message += f"\n\n<b><u>{formatting.esc(section)}</u></b>"
-        for check in checks:
-            line = (
-                f"\n{check.status.symbol} <b>{formatting.esc(check.name)}</b>: "
-                f"{formatting.esc(check.detail)}"
-            )
-            if check.informational:
-                line += " <i>(info)</i>"
-            message += line
-
-    return message + "\n\n" + formatting.updated_line()
+    return formatting.health_messages(report)
 
 
 def _tail_lines(path: Path, count: int) -> list[str]:
@@ -158,7 +143,7 @@ async def _log_body(settings, count: int) -> list[str]:
     # splitting afterwards leaves an unclosed tag in one chunk and an orphan
     # closing tag in the next, which Telegram rejects.
     return formatting.split_preformatted(
-        body, header=formatting.headline(f"Log (last {len(lines)} lines)")
+        body, header=formatting.title(f"Log (last {len(lines)} lines)")
     )
 
 
@@ -176,7 +161,7 @@ async def show_log(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def _sensors_body(settings) -> str:
-    """Render the sensor report. Shared by /sensors and the debug menu.
+    """Render the sensor report. Shown by the debug menu.
 
     Clears any latched load failure first, so adding the DLLs and re-running
     works without restarting the bot.
@@ -185,7 +170,7 @@ async def _sensors_body(settings) -> str:
     temps = await asyncio.to_thread(temperature.read_all, settings)
     readings = await asyncio.to_thread(sensors.list_sensors)
 
-    header = formatting.headline("Temperature")
+    header = formatting.title("Temperature")
     header += formatting.field("Library", sensors.library_name() or "not loaded")
     header += formatting.field("CPU", str(temps.cpu) if temps.cpu else "unavailable")
     header += formatting.field(
@@ -194,7 +179,7 @@ async def _sensors_body(settings) -> str:
     header += "\n\n"
 
     if not readings:
-        message = header + formatting.headline("Monitoring library unavailable")
+        message = header + formatting.title("Monitoring library unavailable")
         message += "\n\nWhat the loader found:"
         for note in sensors.diagnostics() or ["no diagnostics recorded"]:
             message += f"\n{constants.BULLET} {formatting.esc(note)}"
@@ -215,13 +200,13 @@ async def _sensors_body(settings) -> str:
         )
         return message
 
-    message = header + formatting.headline("Library sensors")
+    message = header + formatting.title("Library sensors")
     message += formatting.field("Library", sensors.library_name() or "unknown")
     message += formatting.field("Folder", settings.sensor_library_folder)
 
     scored = await asyncio.to_thread(sensors.temperature_report)
     if scored:
-        message += "\n\n<b><u>Temperature candidates, best first:</u></b>"
+        message += "\n\n<b>Temperature candidates, best first</b>"
         for index, (_hardware, name, value, score, reason) in enumerate(scored):
             shown = "N/A" if value is None else f"{value:.1f}"
             mark = " <-- selected" if index == 0 and score > 0 else ""
@@ -232,7 +217,7 @@ async def _sensors_body(settings) -> str:
 
     others = [row for row in readings if "(Temperature)" not in row[1]]
     if others:
-        message += "\n\n<b><u>Other sensors:</u></b>"
+        message += "\n\n<b>Other sensors</b>"
         for hardware, name, value in others[:30]:
             shown = "N/A" if value is None else value
             message += (
@@ -247,26 +232,19 @@ async def _sensors_body(settings) -> str:
     return message
 
 
-async def list_sensors(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/sensors — hidden shortcut; the menu route is /debug."""
-    settings = get_state(context).settings
-    await guards.send(update, context, await _sensors_body(settings))
-
-
 # --- /debug menu ------------------------------------------------------------
-# /log, /sensors and /resetstate were three top-level commands you touch rarely.
-# They live behind one menu now and remain available as hidden shortcuts.
+# Things you touch rarely, behind one menu. /log also takes a line count.
 
 
 def _debug_body() -> str:
-    message = formatting.headline("Debug")
+    message = formatting.title("Debug")
     message += (
         f"\n\n{constants.BULLET} <b>Recent log</b> — last {DEFAULT_LOG_LINES} lines, "
         f"credentials masked"
         f"\n{constants.BULLET} <b>Sensors</b> — every temperature candidate with its "
         f"score"
-        f"\n{constants.BULLET} <b>Reset saved state</b> — clear watcher and alarm "
-        f"tracking"
+        f"\n{constants.BULLET} <b>Reset saved state</b> — forget which miners "
+        f"were online and which alerts were sent"
         f"\n\nFor a deeper look, run <code>python -m rigmon.diagnose</code> on the rig."
     )
     return message
@@ -284,12 +262,16 @@ async def on_debug_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    in_time = await guards.acknowledge(query)
 
     action = query.data.split(":")[1] if ":" in query.data else ""
 
     if action == keyboards.CANCEL:
         await guards.edit(query, context, "Closed.")
+        return
+
+    if not in_time:
+        await guards.reject_late_press(update, context)
         return
 
     if action == "menu":
@@ -324,18 +306,3 @@ async def on_debug_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         statestore.reset_state(context.bot_data)
         await guards.edit(query, context, f"{constants.GREEN_CIRCLE} Saved state cleared.", reply_markup=keyboards.debug_menu(),
         )
-
-
-async def reset_state(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/resetstate — discard saved watcher and alarm state.
-
-    Useful after changing the watch list substantially, or if a stale UP entry
-    is suppressing a notification you expect.
-    """
-    statestore.reset_state(context.bot_data)
-    await guards.send(
-        update,
-        context,
-        f"{constants.GREEN_CIRCLE} Saved state cleared. Miner and alarm tracking "
-        f"starts fresh on the next check.",
-    )

@@ -13,6 +13,7 @@ Sound follows meaning:
 
 If the message is gone, easing and resolving send a silent message instead, so
 an outcome is never lost. Persisted by ``statestore`` with the other state.
+A problem that ends is also recorded for /history.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
-from rigmon.bot import formatting, guards
+from rigmon.bot import formatting, guards, historylog
 
 INCIDENTS_KEY = "incidents"
 
@@ -86,14 +87,15 @@ def discard(bot_data: dict, key: str) -> None:
 
     For a problem nobody is following any more, such as an unwatched miner.
     """
-    get(bot_data).open.pop(key, None)
+    incident = get(bot_data).open.pop(key, None)
+    if incident is not None:
+        historylog.record(bot_data, key, start=incident.opened_at)
 
 
 def discard_group(bot_data: dict, prefix: str) -> None:
     """Forget every incident whose key starts with ``prefix``."""
-    items = get(bot_data).open
-    for key in [key for key in items if key.startswith(prefix)]:
-        del items[key]
+    for key in [key for key in get(bot_data).open if key.startswith(prefix)]:
+        discard(bot_data, key)
 
 
 def _period(start: float, end: float) -> str:
@@ -149,5 +151,6 @@ async def resolve(context, chat_id: int, key: str, text: str) -> None:
     """The problem is over. Silent, with how long it lasted when known."""
     incident = get(context.bot_data).open.pop(key, None)
     if incident is not None:
+        historylog.record(context.bot_data, key, start=incident.opened_at)
         text += f"\n<i>{_period(incident.opened_at, time.time())}</i>"
     await _rewrite(context, chat_id, incident, text)

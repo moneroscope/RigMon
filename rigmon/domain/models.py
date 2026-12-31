@@ -67,15 +67,6 @@ class WorkerStats:
     def is_online(self) -> bool:
         return self.connections > 0
 
-    @property
-    def seen_recently(self) -> bool:
-        """Whether this worker submitted a share within the last hour."""
-        if not self.last_hash:
-            return False
-        import time
-
-        return (time.time() - self.last_hash) < 3600
-
     @classmethod
     def from_row(cls, row: list[Any]) -> WorkerStats | None:
         """Build from one /1/workers array entry. Returns None if malformed."""

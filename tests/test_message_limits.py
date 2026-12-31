@@ -67,7 +67,7 @@ def test_preformatted_single_chunk_needs_no_split():
 
 def test_a_long_sensor_list_splits():
     """A machine reporting many sensors is what triggered this."""
-    body = formatting.headline("Sensors")
+    body = formatting.title("Sensors")
     for index in range(300):
         body += formatting.field(f"Sensor number {index}", f"{index}.5 C")
     chunks = formatting.split_message(body)
@@ -77,7 +77,7 @@ def test_a_long_sensor_list_splits():
 
 
 def test_every_chunk_has_balanced_tags():
-    body = formatting.headline("Sensors")
+    body = formatting.title("Sensors")
     for index in range(300):
         body += formatting.field(f"Sensor {index}", f"{index} C")
     for chunk in formatting.split_message(body):
@@ -148,11 +148,11 @@ def test_no_miner_is_split_across_messages():
     miners = [_miner(i) for i in range(30)]
     messages = formatting.miners_messages(miners, [m.stats for m in miners])
     for index in range(30):
-        holding = [m for m in messages if f"<b>rig-{index}</b>" in m]
+        holding = [m for m in messages if f"<b>rig-{index} ·" in m]
         assert len(holding) == 1, f"rig-{index} appears in {len(holding)} messages"
-        entry = holding[0].split(f"<b>rig-{index}</b>", 1)[1]
+        entry = holding[0].split(f"<b>rig-{index} ·", 1)[1]
         # The whole entry, through its shares line, is in the same message.
-        assert f"<b>Accepted:</b> {100 + index}" in entry.split(constants.ARROWHEAD)[0]
+        assert f"Accepted    {100 + index}\n" in entry.split("</pre>")[0]
 
 
 def test_every_miner_appears_exactly_once():
@@ -160,46 +160,17 @@ def test_every_miner_appears_exactly_once():
     workers = [m.stats for m in miners] + [_offline(i) for i in range(10)]
     joined = "\n".join(formatting.miners_messages(miners, workers))
     for index in range(30):
-        assert joined.count(f"<b>rig-{index}</b>") == 1
+        assert joined.count(f"<b>rig-{index} ·") == 1
     for index in range(10):
-        assert joined.count(f"<b>down-{index}</b>") == 1
-
-
-def test_continuation_messages_name_their_section():
-    miners = [_miner(i) for i in range(30)]
-    messages = formatting.miners_messages(miners, [m.stats for m in miners])
-    assert "Active Miners" in messages[0]
-    for message in messages[1:]:
-        # Either it continues the active list, or it opens the next section.
-        assert message.startswith("<i>Active Miners (continued)</i>") or message.startswith(
-            constants.BULLET
-        ), message[:60]
-
-
-def test_a_section_headline_is_never_left_alone():
-    miners = [_miner(i) for i in range(12)]
-    workers = [m.stats for m in miners] + [_offline(i) for i in range(12)]
-    for message in formatting.miners_messages(miners, workers):
-        tail = message.rstrip().rsplit("\n", 1)[-1]
-        assert "Offline Miners" not in tail
-        assert "Active Miners" not in tail or "continued" in tail
+        assert joined.count(f"<b>down-{index} ·") == 1
 
 
 def test_a_few_miners_still_fit_one_message():
     miners = [_miner(i) for i in range(2)]
     messages = formatting.miners_messages(miners, [m.stats for m in miners] + [_offline(0)])
     assert len(messages) == 1
-    assert "Active Miners" in messages[0]
-    assert "Offline Miners" in messages[0]
-
-
-def test_the_single_string_view_matches_the_messages():
-    """miners_view and miners_messages must render the same content."""
-    miners = [_miner(i) for i in range(3)]
-    workers = [m.stats for m in miners]
-    assert formatting.miners_view(miners, workers) == formatting.miners_messages(
-        miners, workers
-    )[0]
+    assert "rig-0 ·" in messages[0]
+    assert "down-0 · offline" in messages[0]
 
 
 def test_tags_balance_in_every_miner_message():

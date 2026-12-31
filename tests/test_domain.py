@@ -51,16 +51,6 @@ def test_hash_count_is_plausible_against_accepted_shares():
         assert worker.hashes > worker.accepted
 
 
-def test_seen_recently_uses_the_last_share_timestamp():
-    import time
-
-    from rigmon.domain.models import WorkerStats
-
-    assert WorkerStats(last_hash=int(time.time())).seen_recently is True
-    assert WorkerStats(last_hash=1).seen_recently is False
-    assert WorkerStats().seen_recently is False
-
-
 def test_parse_workers_skips_malformed_rows():
     payload = {"workers": [["too", "short"], WORKERS_PAYLOAD["workers"][0]]}
     assert len(models.parse_workers(payload)) == 1

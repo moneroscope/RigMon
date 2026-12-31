@@ -24,27 +24,18 @@ from rigmon.services.earnings import Earnings
 REQUIRED_FORMATTERS = [
     "esc",
     "field",
-    "headline",
     "split_message",
-    "format_duration",
-    "format_timedelta",
-    "format_utc",
     "temperature_badge",
-    "ip_line",
-    "hashrate_line",
     "bytes_to_gib",
-    "node_info",
-    "active_miners",
-    "offline_workers",
-    "rig_summary",
-    "moneroocean_stats",
-    "earnings",
-    "miners_view",
     "miners_messages",
+    "wallets",
+    "wallets_messages",
     "pack_blocks",
     "entity_count",
-    "rig_view",
-    "earnings_view",
+    "rig_messages",
+    "earnings_messages",
+    "payout_message",
+    "forecast_message",
     "help_text",
 ]
 
@@ -94,60 +85,6 @@ NODE = NodeInfo(height=3_200_000, synchronized=True, status="OK")
 EARNINGS = Earnings(paid_xmr=1.0, due_xmr=0.2, total_xmr=1.2, price_eur=150.0)
 
 
-@pytest.mark.parametrize("show_active", [True, False])
-@pytest.mark.parametrize("show_offline", [True, False])
-def test_miners_view_renders_every_combination(show_active, show_offline):
-    """/miners, /a and /o all route through this."""
-    body = formatting.miners_view(
-        [MINER], [WORKER], show_active=show_active, show_offline=show_offline
-    )
-    assert isinstance(body, str)
-
-
-def test_miners_view_handles_a_failed_fetch():
-    body = formatting.miners_view(None, None)
-    assert "failed" in body.lower() or "check" in body.lower()
-
-
-@pytest.mark.parametrize("show_node", [True, False])
-@pytest.mark.parametrize("show_rig", [True, False])
-def test_rig_view_renders_every_combination(show_node, show_rig):
-    """/rig, /n and /s all route through this."""
-    body = formatting.rig_view(
-        NODE,
-        150.0,
-        SUMMARY,
-        uptime_secs=3600,
-        free_disk_gib=100.0,
-        cpu_temp=67.0,
-        show_node=show_node,
-        show_rig=show_rig,
-    )
-    assert isinstance(body, str)
-
-
-def test_rig_view_handles_everything_being_none():
-    body = formatting.rig_view(
-        None, None, None, uptime_secs=None, free_disk_gib=None, cpu_temp=None
-    )
-    assert isinstance(body, str)
-
-
-@pytest.mark.parametrize("show_money", [True, False])
-@pytest.mark.parametrize("show_pool", [True, False])
-def test_earnings_view_renders_every_combination(show_money, show_pool):
-    """/earnings and /stats both route through this."""
-    body = formatting.earnings_view(
-        EARNINGS, {"XMR Paid": "1.0 XMR"}, [], show_money=show_money, show_pool=show_pool
-    )
-    assert isinstance(body, str)
-
-
-def test_earnings_view_handles_no_data():
-    body = formatting.earnings_view(None, {}, [])
-    assert isinstance(body, str)
-
-
 def test_help_text_lists_the_menu_commands():
     """The /start text and the Telegram menu must not drift apart."""
     from rigmon.bot import app
@@ -166,11 +103,11 @@ def test_help_text_mentions_the_shortcuts():
 def test_every_formatter_output_survives_splitting():
     """Anything sent must chunk cleanly for Telegram."""
     bodies = [
-        formatting.miners_view([MINER] * 50, [WORKER] * 50),
-        formatting.rig_view(
-            NODE, 150.0, SUMMARY, uptime_secs=1, free_disk_gib=1.0, cpu_temp=1.0
+        *formatting.miners_messages([MINER] * 50, [WORKER] * 50),
+        *formatting.rig_messages(
+            NODE, SUMMARY, uptime_secs=1, free_disk_gib=1.0, cpu_temp=1.0
         ),
-        formatting.earnings_view(EARNINGS, {"a": "b"}, [{"c": "d"}]),
+        *formatting.earnings_messages(EARNINGS, None, 150.0, miners=[("rig-a", 1.0)] * 50),
         formatting.help_text("9.9.9"),
     ]
     for body in bodies:

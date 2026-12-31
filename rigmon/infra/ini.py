@@ -266,15 +266,3 @@ def read_int(path: str | Path, section: str, key: str, default: int) -> int:
     except ValueError:
         logger.warning("Cannot parse %r as int in %s; using %d", raw, path, default)
         return default
-
-
-def toggle_bool(path: str | Path, section: str, key: str) -> bool | None:
-    """Flip a boolean key. Returns the new value, or None if the key is absent."""
-    with _lock:
-        parser = _load(path)
-        if not (parser.has_section(section) and parser.has_option(section, key)):
-            logger.error("Cannot toggle missing key %s/%s in %s", section, key, path)
-            return None
-        new_value = not read_bool(path, section, key)
-        set_value(path, section, key, str(new_value))
-        return new_value

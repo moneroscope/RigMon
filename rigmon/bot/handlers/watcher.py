@@ -175,6 +175,26 @@ def active_names(miners: list) -> set[str]:
     return names
 
 
+def watched_summary(miners: list, watched: list[str]) -> tuple[int, list[str], float]:
+    """(number online, names offline, kH/s online) for the watched names.
+
+    Uses the same matching as the alerts, so /miners and a DOWN message agree
+    on who is mining. Several connections of one worker share its hashrate,
+    which is counted once.
+    """
+    # Lower-case for matching; the configured spelling is what gets shown.
+    wanted = {name.lower(): name for name in watched}
+    up: set[str] = set()
+    hashrates: dict[str, float] = {}
+    for miner in miners:
+        matched = wanted.keys() & {name.lower() for name in active_names([miner])}
+        if matched:
+            up |= matched
+            hashrates[miner.stats.name or miner.miner_id] = miner.stats.hashrate_1m
+    offline = [name for key, name in wanted.items() if key not in up]
+    return len(up), offline, sum(hashrates.values())
+
+
 def diff(
     state: WatchState,
     watched: list[str],
@@ -315,49 +335,39 @@ def schedule(application) -> None:
 AWAITING_NAME_KEY = "awaiting_watch_name"
 
 
-def _menu_body() -> str:
-    active = is_active()
+async def _menu(context: ContextTypes.DEFAULT_TYPE, note: str = ""):
+    """The /watcher message and its buttons, with an optional note on top."""
     watched = watched_miners()
-
-    state_label = (
-        f"Enabled {constants.GREEN_CIRCLE}" if active else f"Disabled {constants.RED_CIRCLE}"
-    )
-    message = formatting.headline("Watcher")
-    message += formatting.field("Status", state_label)
-    message += formatting.field("Check interval", f"{check_interval_secs()}s")
-    message += formatting.field("DOWN after", f"{down_after_checks()} missed check(s)")
-
-    if watched:
-        message += "\n\n<b><u>Watching:</u></b>"
-        for name in watched:
-            message += f"\n{constants.BULLET} {formatting.esc(name)}"
+    miners = await proxy_api.fetch_miners(context.bot_data[STATE_KEY]) if watched else []
+    if miners is None:
+        states = [(name, None) for name in watched]
     else:
-        message += (
-            "\n\nNo miners are being watched. Use <b>Add miner</b> below, or "
-            "<code>/watch NAME</code>."
-        )
-    return message
+        _, offline, _ = watched_summary(miners, watched)
+        gone = {name.lower() for name in offline}
+        states = [(name, name.lower() not in gone) for name in watched]
+    body = formatting.monitoring_message(
+        states,
+        active=is_active(),
+        interval_secs=check_interval_secs(),
+        down_after=down_after_checks(),
+    )
+    markup = keyboards.watcher_menu(currently_active=is_active(), has_miners=bool(watched))
+    return (f"{note}\n\n{body}" if note else body), markup
 
 
 async def watcher_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/watcher — status, toggle, and add or remove watched miners."""
+    """/watcher — turn monitoring on or off, add and remove miners."""
     context.user_data.pop(AWAITING_NAME_KEY, None)
-    await guards.reply(
-        update,
-        context,
-        _menu_body(),
-        reply_markup=keyboards.watcher_menu(
-            currently_active=is_active(), watched=tuple(watched_miners())
-        ),
-    )
+    body, markup = await _menu(context)
+    await guards.reply(update, context, body, reply_markup=markup)
 
 
 async def on_watcher_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Handle enable, disable, add and per-miner remove."""
+    """Turn on or off, refresh, add and remove."""
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    in_time = await guards.acknowledge(query)
 
     parts = query.data.split(":")
     action = parts[1] if len(parts) > 1 else ""
@@ -365,6 +375,28 @@ async def on_watcher_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
     if action == keyboards.CANCEL:
         context.user_data.pop(AWAITING_NAME_KEY, None)
         await guards.edit(query, context, "Closed.")
+        return
+
+    if not in_time:
+        await guards.reject_late_press(update, context)
+        return
+
+    if action == "menu":
+        await _refresh(query, context)
+        return
+
+    if action == "remove":
+        watched = tuple(watched_miners())
+        if not watched:
+            await _refresh(query, context)
+            return
+        await guards.edit(
+            query,
+            context,
+            f"{formatting.title('Remove a miner')}\n\nIt is no longer monitored, and "
+            "you get no alerts about it. The miner itself keeps running.",
+            reply_markup=keyboards.watcher_remove_menu(watched),
+        )
         return
 
     if action in {"enable", "disable"}:
@@ -383,7 +415,8 @@ async def on_watcher_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
         await guards.edit(
             query,
             context,
-            "Send me the miner name to watch.\n\n"
+            f"{formatting.title('Add a miner')}\n\n"
+            "Send me the name of the miner to monitor. "
             "It is matched case-insensitively against both the pool user and "
             "the rig ID reported by xmrig-proxy. Run /miners to see the exact "
             "names in use.",
@@ -416,15 +449,8 @@ async def on_watcher_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 
 async def _refresh(query, context, note: str = "") -> None:
-    body = f"{note}\n\n{_menu_body()}" if note else _menu_body()
-    await guards.edit(
-        query,
-        context,
-        body,
-        reply_markup=keyboards.watcher_menu(
-            currently_active=is_active(), watched=tuple(watched_miners())
-        ),
-    )
+    body, markup = await _menu(context, note)
+    await guards.edit(query, context, body, reply_markup=markup)
 
 
 async def on_name_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -447,22 +473,16 @@ async def on_name_message(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     added = add_watched(name)
     note = (
-        f"{constants.GREEN_CIRCLE} Now watching <b>{formatting.esc(name)}</b>."
+        f"{constants.GREEN_CIRCLE} Now monitoring <b>{formatting.esc(name)}</b>."
         if added
         else f"<b>{formatting.esc(name)}</b> was already on the list."
     )
-    await guards.reply(
-        update,
-        context,
-        f"{note}\n\n{_menu_body()}",
-        reply_markup=keyboards.watcher_menu(
-            currently_active=is_active(), watched=tuple(watched_miners())
-        ),
-    )
+    body, markup = await _menu(context, note)
+    await guards.reply(update, context, body, reply_markup=markup)
 
 
 async def watch_add(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/watch <name> — add a miner to the watch list."""
+    """/watch <name> — monitor a miner."""
     if not context.args:
         await guards.send(update, context, "Usage: /watch &lt;miner name&gt;")
         return
@@ -471,14 +491,14 @@ async def watch_add(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await guards.send(
         update,
         context,
-        f"Now watching <b>{formatting.esc(name)}</b>."
+        f"Now monitoring <b>{formatting.esc(name)}</b>."
         if added
         else f"<b>{formatting.esc(name)}</b> was already on the list.",
     )
 
 
 async def watch_remove(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/unwatch <name> — remove a miner from the watch list."""
+    """/unwatch <name> — stop monitoring a miner."""
     if not context.args:
         await guards.send(update, context, "Usage: /unwatch &lt;miner name&gt;")
         return
@@ -494,7 +514,7 @@ async def watch_remove(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     await guards.send(
         update,
         context,
-        f"Stopped watching <b>{formatting.esc(name)}</b>."
+        f"No longer monitoring <b>{formatting.esc(name)}</b>."
         if removed
         else f"<b>{formatting.esc(name)}</b> is not on the list.",
     )

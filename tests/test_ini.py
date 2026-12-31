@@ -77,17 +77,6 @@ def test_read_int_falls_back_on_garbage(config):
     assert ini.read_int(config, "S", "Interval", 300) == 300
 
 
-def test_toggle_bool_flips_and_persists(config):
-    ini.set_value(config, "S", "Active", "False")
-    assert ini.toggle_bool(config, "S", "Active") is True
-    assert ini.read_bool(config, "S", "Active") is True
-    assert ini.toggle_bool(config, "S", "Active") is False
-
-
-def test_toggle_bool_on_missing_key_returns_none(config):
-    assert ini.toggle_bool(config, "Nope", "Nope") is None
-
-
 # --- Comments and layout survive a write -------------------------------------------
 # Real failure: configparser.write regenerates the file, so the first /interval
 # or /watch stripped every comment out of config.ini.
@@ -177,9 +166,9 @@ def test_spacing_around_the_delimiter_is_kept(config):
     assert config.read_text(encoding="utf-8") == "[S]\nKey:new\n"
 
 
-def test_toggle_keeps_comments(config):
+def test_set_value_keeps_comments_around_it(config):
     config.write_text("[S]\n; flag\nActive = False\n", encoding="utf-8")
-    ini.toggle_bool(config, "S", "Active")
+    ini.set_value(config, "S", "Active", "True")
     assert config.read_text(encoding="utf-8") == "[S]\n; flag\nActive = True\n"
 
 
@@ -194,22 +183,30 @@ def test_concurrent_readers_never_see_a_partial_file(config):
 
     ini.set_value(config, "WatcherActive", "Active", "True")
     observed: list[str | None] = []
+    failures: list[Exception] = []
     stop = threading.Event()
 
     def writer():
-        for index in range(200):
-            ini.set_value(config, "WatcherActive", "Active", str(index % 2 == 0))
-        stop.set()
+        try:
+            for index in range(200):
+                ini.set_value(config, "WatcherActive", "Active", str(index % 2 == 0))
+        except Exception as exc:
+            failures.append(exc)
+        finally:
+            # Without this, a failed write leaves the reader looping forever.
+            stop.set()
 
     def reader():
         while not stop.is_set():
             observed.append(ini.read_value(config, "WatcherActive", "Active"))
 
-    threads = [threading.Thread(target=writer), threading.Thread(target=reader)]
+    threads = [threading.Thread(target=run, daemon=True) for run in (writer, reader)]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join(timeout=30)
 
+    assert not failures
+    assert not any(thread.is_alive() for thread in threads)
     assert observed
     assert all(value in {"True", "False"} for value in observed)

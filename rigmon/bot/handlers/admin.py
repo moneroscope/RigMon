@@ -1,7 +1,7 @@
-"""Administrative commands: /api, /turn_off_rig, /restart_rig, /cancel_power.
+"""Administrative commands: /api, /power, /cancel_power.
 
-The API toggle and both power commands are behind inline confirmation. The old
-``/turn_off_rig`` shut the machine down thirty seconds after one keystroke,
+The API toggle and both power commands are behind inline confirmation. An old
+command shut the machine down thirty seconds after one keystroke,
 with no way to abort other than reaching the machine.
 """
 
@@ -83,11 +83,15 @@ async def on_api_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    in_time = await guards.acknowledge(query)
 
     _, action = query.data.split(":", 1)
     if action == keyboards.CANCEL:
         await guards.edit(query, context, "Cancelled.")
+        return
+
+    if not in_time:
+        await guards.reject_late_press(update, context)
         return
 
     state = get_state(context)
@@ -97,10 +101,13 @@ async def on_api_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     if await proxy_api.set_api_host(state, close=close):
         label = "Closed" if close else "Open"
         circle = constants.RED_CIRCLE if close else constants.GREEN_CIRCLE
-        await guards.edit(query, context, f"API set to <b>{label}</b> {circle}")
+        await guards.edit(query, context, f"API set to <b>{label}</b> {circle}",
+            reply_markup=keyboards.settings_back(),
+        )
     else:
         await guards.edit(query, context,
-            "The API change failed. Check bot_log.log for details."
+            "The API change failed. Check bot_log.log for details.",
+            reply_markup=keyboards.settings_back(),
         )
 
 
@@ -129,7 +136,7 @@ def _consume_token(context: ContextTypes.DEFAULT_TYPE, action: str, token: str) 
 
 
 def _power_body() -> str:
-    message = formatting.headline("Power")
+    message = formatting.title("Power")
     message += (
         f"\n\n{constants.RED_CIRCLE} These stop mining immediately.\n"
         f"Both ask for confirmation, then wait {POWER_DELAY_SECS} seconds before "
@@ -143,16 +150,6 @@ async def power_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     if update.effective_chat is not None:
         await guards.reply(update, context, _power_body(), reply_markup=keyboards.power_menu()
         )
-
-
-async def shutdown_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/turn_off_rig — hidden shortcut straight to the shutdown confirmation."""
-    await _confirm_prompt(update, context, action="off", verb="shut down")
-
-
-async def restart_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/restart_rig — hidden shortcut straight to the restart confirmation."""
-    await _confirm_prompt(update, context, action="restart", verb="restart")
 
 
 def _confirm_body(verb: str, settings: Settings) -> str:
@@ -170,26 +167,12 @@ def _confirm_body(verb: str, settings: Settings) -> str:
     )
 
 
-async def _confirm_prompt(
-    update: Update, context: ContextTypes.DEFAULT_TYPE, *, action: str, verb: str
-) -> None:
-    if update.message is None:
-        return
-    token = _issue_token(context, action)
-    await guards.reply(
-        update,
-        context,
-        _confirm_body(verb, get_state(context).settings),
-        reply_markup=keyboards.power_confirm(action, token),
-    )
-
-
 async def on_power_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Route the power menu, its confirmations and the abort action."""
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    in_time = await guards.acknowledge(query)
 
     parts = query.data.split(":")
     action = parts[1] if len(parts) > 1 else ""
@@ -201,6 +184,10 @@ async def on_power_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     if action == "abort":
         await guards.edit(query, context, await _abort(context), reply_markup=keyboards.power_menu())
+        return
+
+    if not in_time:
+        await guards.reject_late_press(update, context)
         return
 
     if action == "ask":

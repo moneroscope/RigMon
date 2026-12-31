@@ -87,7 +87,7 @@ async def test_home_command_shows_verdict_and_grid(settings, monkeypatch):
     await home.home(FakeUpdate(message=FakeMessage("/home")), context)
     text = context.bot.sent[-1]
     assert text.startswith(constants.GREEN_CIRCLE)
-    assert "1 rig mining" in text
+    assert "1 online" in text
     assert context.bot.markups[-1] is not None
 
 
@@ -116,7 +116,7 @@ async def test_a_home_button_opens_its_screen_below(settings, monkeypatch):
     await home.on_home_callback(FakeUpdate(query=query), context)
     assert query.answered is True
     assert query.edits == []  # the grid stays for the next tap
-    assert "Active Miners" in context.bot.sent[-1]
+    assert "Accepted" in context.bot.sent[-1]
 
 
 @pytest.mark.asyncio
@@ -126,7 +126,7 @@ async def test_menu_screens_open_from_a_button_too(settings, monkeypatch):
         proc.processes, "running_images", lambda names: {n: False for n in names}
     )
     for screen, expected in (
-        ("proc", "Processes"),
+        ("proc", "programs running"),
         ("settings", "Settings"),
         ("debug", "Debug"),
         ("power", "Power"),
@@ -145,7 +145,7 @@ async def test_a_quick_keyboard_tap_opens_its_screen(settings, monkeypatch):
     )
     context = FakeContext(settings)
     await home.on_quick_button(FakeUpdate(message=FakeMessage(label)), context)
-    assert "Active Miners" in context.bot.sent[-1]
+    assert "Accepted" in context.bot.sent[-1]
 
 
 @pytest.mark.asyncio
@@ -160,14 +160,14 @@ async def test_other_text_is_ignored_by_the_quick_keyboard(settings):
 def test_fleet_verdict_all_mining():
     line = formatting.fleet_verdict(_workers(up=3), now=NOW)
     assert line.startswith(constants.GREEN_CIRCLE)
-    assert "3 rigs mining" in line
+    assert "3 online" in line
     assert "15.00 kH/s" in line
 
 
 def test_fleet_verdict_some_down():
     line = formatting.fleet_verdict(_workers(up=2, down=1), now=NOW)
     assert line.startswith(constants.ORANGE_CIRCLE)
-    assert "1 down" in line
+    assert "2 online · 1 offline" in line
 
 
 def test_fleet_verdict_nothing_mining_and_unreachable():
@@ -192,36 +192,17 @@ def test_rig_verdict_reports_the_worst_problem():
     assert "Node synced" in healthy and "18.40 kH/s" in healthy
 
     warm = formatting.rig_verdict(
-        NodeInfo(height=1, synchronized=False), RigSummary(hashrate_1m=18.4), 70.0
+        NodeInfo(height=1, synchronized=True), RigSummary(hashrate_1m=18.4), 70.0
     )
     assert warm.startswith(constants.ORANGE_CIRCLE)
-    assert "not synced" in warm and "warm" in warm
+    assert "warm" in warm
+
+    unsynced = formatting.rig_verdict(NodeInfo(synchronized=False), RigSummary(), 55.0)
+    assert unsynced.startswith(constants.RED_CIRCLE)
+    assert "not synced" in unsynced
 
     down = formatting.rig_verdict(None, None, 90.0)
     assert down.startswith(constants.RED_CIRCLE)
-
-
-def test_rig_view_starts_with_the_verdict():
-    body = formatting.rig_view(
-        NodeInfo(height=1, synchronized=True),
-        150.0,
-        RigSummary(hashrate_1m=18.4),
-        uptime_secs=60,
-        free_disk_gib=100.0,
-        cpu_temp=55.0,
-    )
-    assert body.startswith(constants.GREEN_CIRCLE)
-
-
-def test_earnings_view_starts_with_the_verdict():
-    from rigmon.services.earnings import Earnings
-
-    record = Earnings(paid_xmr=1.5, due_xmr=0.0123, total_xmr=1.5123, price_eur=150.0)
-    body = formatting.earnings_view(record, {}, [])
-    first = body.split("\n")[0]
-    assert first.startswith(constants.GREEN_CIRCLE)
-    assert "Unpaid 0.0123 XMR" in first
-    assert formatting.earnings_view(None, {}, []).startswith(constants.RED_CIRCLE)
 
 
 # --- Relative times -------------------------------------------------------------------
@@ -267,4 +248,4 @@ def test_live_shows_how_long_each_rig_has_been_down():
         price_eur=None,
         now=NOW,
     )
-    assert "down-0 (10 min ago)" in text
+    assert "down-0, 10 min ago" in text

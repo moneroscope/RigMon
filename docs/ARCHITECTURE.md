@@ -25,10 +25,8 @@ isolated in two modules.
 ## Where the important decisions live
 
 **`domain/models.py`** owns every positional index into the xmrig-proxy
-payloads. The original code indexed `worker[3]`, `worker[8]`, `worker[12]`
-across three modules; when the meaning of index 6 turned out to be a hash count
-rather than expired shares, the fix was one constant. Parsing happens once at
-the boundary and the rest of the code sees dataclasses.
+payloads. Parsing happens once at the boundary and the rest of the code sees
+dataclasses, so a change in the payload is a change to one constant.
 
 **`services/sensors.py`** scores sensors by meaning rather than matching product
 names. One ladder for CPU, one for VRM. Nothing in it mentions a vendor, so
@@ -47,12 +45,16 @@ retries transient Telegram errors, and gives up on permanent ones. A test
 fails the build if any handler calls `edit_message_text` or `reply_html`
 directly, because those bypass splitting.
 
+Buttons are acknowledged with `guards.acknowledge`, never `query.answer()`,
+which raises for a press that Telegram delivered late. A handler that can change
+something must stop when it returns False, through `guards.reject_late_press`,
+after it has dealt with Cancel and Abort.
+
 **`bot/formatting.py`** builds every message. Long lists are built as
 `Block`s — one per miner — and `pack_blocks` groups whole blocks into messages
 under two budgets: characters, and Telegram's limit of about 100 formatting
 entities per message. Telegram does not reject a message over the entity
-limit; it renders everything past it as plain text, which is how /miners lost
-its formatting from the sixth miner on. `split_message` respects both budgets
+limit; it renders everything past it as plain text. `split_message` respects both budgets
 too, for everything else.
 
 **`bot/maintenance.py`** holds the one lock for disruptive actions and the
@@ -78,6 +80,11 @@ Never kill either program in that mode: the script reacts by stopping the other.
 **`services/heartbeat.py`** decides what to tell an outside monitor: alive, just
 started, or not mining. It is how a dead rig gets noticed at all.
 
+**`bot/historylog.py`** records what `/history` shows. `incidents.py` calls it when a
+problem ends, the supervisor and the payout check when they act, and a job of its own
+notes every minute that the bot is alive and every 10 minutes the hashrate. The file is
+separate from the state file, which is discarded after six hours.
+
 **`bot/statestore.py`** persists watcher, alarm, supervisor and payout state as JSON
 beside the config files. Deliberately not PTB's `PicklePersistence`, which would persist
 all of `bot_data` — including `Settings`, which must come from the config files
@@ -86,22 +93,21 @@ on every boot rather than from a stale pickle.
 ## Concurrency
 
 One event loop. Recurring jobs on PTB's `JobQueue`: the watcher, the alarm
-check, the payout check, the live status and, when configured, the auto-restart
-supervisor and the heartbeat. All take their settings from `bot/jobs.py`. No
+check, the payout check, the live status and, when configured, the wallet guard,
+the auto-restart supervisor and the heartbeat. All take their settings from `bot/jobs.py`. No
 threads of our own.
 
 Anything that stops or starts mining processes (updates, rollbacks, `/proc`,
-automatic restarts, and `/power` when it stops the node) runs under the single lock in `bot/maintenance.py`. A
-second request is refused, not queued. The handlers for these run with
-`block=False`, so other commands still answer meanwhile. When the lock is released, a quiet
-window opens, and the watcher, the proxy alarm and the supervisor skip their
-checks until it closes. **A new disruptive action must take this lock**, or it
+automatic restarts, and `/power` when it stops the node) runs under the single
+lock in `bot/maintenance.py`. A second request is refused, not queued. The
+handlers for these run with `block=False`, so other commands still answer
+meanwhile. When the lock is released, a quiet window opens, and the watcher, the
+proxy alarm and the supervisor skip their checks until it closes. **A new disruptive action must take this lock**, or it
 reintroduces both the concurrent-update bug and the DOWN/UP storm.
 
 Everything blocking goes through `asyncio.to_thread`: process control, sensor
-reads, the updater's download-extract-restart chain. The original bot called
-`time.sleep(30)` and synchronous `requests` inside coroutines, freezing
-everything for the duration.
+reads, the updater's download-extract-restart chain. A blocking call
+inside a coroutine freezes the whole bot.
 
 HTTP uses one shared `httpx.AsyncClient` with timeouts on every call.
 Successful answers are shared for a few seconds between jobs; failures never are.
@@ -111,10 +117,9 @@ Successful answers are shared for a few seconds between jobs; failures never are
 | Kind | Files | What it catches |
 |---|---|---|
 | Unit | most of `tests/`, including `test_supervisor.py` | Logic errors in pure functions |
-| Behavioural | `test_updater_flow.py`, `test_handler_flows.py`, `test_maintenance.py` | Handler bodies — what the user actually sees, the maintenance lock, the quiet window |
+| Behavioural | `test_updater_flow.py`, `test_handler_flows.py`, `test_maintenance.py`, `test_late_press.py` | Handler bodies — what the user actually sees, the maintenance lock, the quiet window, late button presses |
 | Static | `test_call_sites.py` | Invalid keywords, unanswered callbacks, layering |
-| Structural | `test_project.py`, `test_commands.py`, `test_message_limits.py` | Layering, version and docs drift |
-| Structural | `test_commands.py`, `test_message_limits.py` | Command surface drift, unsplit sends, character and entity budgets, miners never split |
+| Structural | `test_project.py`, `test_examples.py`, `test_commands.py`, `test_message_limits.py` | Layering, version and docs drift, example configs that miss a setting, command surface drift, unsplit sends, character and entity budgets, miners never split |
 
 The static and behavioural tiers exist because of real failures. Unit tests
 covered the *functions* handlers call, but nothing exercised the handler
@@ -162,7 +167,8 @@ with `to_dict`/`from_dict` entries so it survives restarts, and a call in
 `handlers/alerts.py::tick`.
 
 **A new health check:** a `check_*` function in `services/health.py` returning a
-`Check` with its section. Set `informational=True` if it should be visible but
+`Check` with its section, a short `detail` for the list and, unless it is OK, a
+`problem` sentence for the top. Set `informational=True` if it should be visible but
 not affect the overall verdict, as VRM temperature is.
 
 **A new sensor type:** a scoring ladder in `services/sensors.py` following the

@@ -24,16 +24,12 @@ from rigmon.bot import formatting, keyboards
 ENTITY_PATTERN = re.compile(r"&#(x[0-9a-fA-F]+|\d+);")
 
 SYMBOL_NAMES = (
-    "RIGHTWARDS_ARROW",
-    "ARROWHEAD",
     "BULLET",
     "CELSIUS",
     "GREEN_CIRCLE",
     "ORANGE_CIRCLE",
     "RED_CIRCLE",
     "BLACK_CIRCLE",
-    "CHECK_MARK",
-    "CROSS_MARK",
 )
 
 
@@ -86,7 +82,7 @@ def test_watcher_button_labels_are_plain_readable_text():
     """The exact button case that was reported broken."""
     for active in (True, False):
         labels = _all_button_labels(keyboards.watcher_menu(currently_active=active))
-        assert any("watcher" in label.lower() for label in labels)
+        assert labels[0] == ("Turn off" if active else "Turn on")
         for label in labels:
             assert "&#" not in label, f"entity in button label: {label!r}"
 
@@ -129,16 +125,3 @@ def test_constants_source_contains_no_entities():
         line for line in source.splitlines() if not line.lstrip().startswith("#")
     ]
     assert not ENTITY_PATTERN.search("\n".join(code_lines))
-
-
-def test_headline_status_dot_sits_outside_the_formatting():
-    """Inside the <u><b> tags the dot renders underlined."""
-    line = formatting.headline("Active Miners", constants.GREEN_CIRCLE)
-    assert line.endswith(constants.GREEN_CIRCLE)
-    assert line.index("</u>") < line.index(constants.GREEN_CIRCLE)
-    assert f"{constants.GREEN_CIRCLE}</b>" not in line
-    assert f"{constants.GREEN_CIRCLE}</u>" not in line
-
-
-def test_headline_without_a_status_is_unchanged():
-    assert formatting.headline("Rig Summary").endswith(constants.BULLET)

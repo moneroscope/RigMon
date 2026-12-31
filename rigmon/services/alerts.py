@@ -143,7 +143,7 @@ def evaluate_temperature(
             alerts.append(
                 Alert(
                     f"{constants.ORANGE_CIRCLE} <b>CPU temperature unavailable</b>\n"
-                    f"The sensor stopped responding. Run /sensors to check.",
+                    f"The sensor stopped responding. Run /debug to check.",
                     key=KEY_SENSOR,
                 )
             )

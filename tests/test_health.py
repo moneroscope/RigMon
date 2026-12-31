@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import html
+import re
+
+from rigmon import constants
+from rigmon.bot import formatting
 from rigmon.domain.models import NodeInfo, RigSummary
 from rigmon.services import health
 from rigmon.services.health import Status
@@ -29,7 +34,7 @@ def test_empty_report_is_unknown():
 def test_all_ok_summary_is_reassuring():
     report = health.HealthReport()
     report.add("a", Status.OK, "")
-    assert report.summary == "All systems normal."
+    assert report.summary == "All systems normal"
 
 
 def test_summary_counts_problems_and_unknowns():
@@ -37,7 +42,7 @@ def test_summary_counts_problems_and_unknowns():
     report.add("a", Status.CRITICAL, "")
     report.add("b", Status.WARNING, "")
     report.add("c", Status.UNKNOWN, "")
-    assert "2 problem(s)" in report.summary
+    assert "2 problems" in report.summary
     assert "1 unknown" in report.summary
 
 
@@ -61,24 +66,24 @@ def test_proxy_with_miners_is_ok():
     summary = RigSummary(miners_now=3, hashrate_1h=12.5)
     check = health.check_proxy(summary)
     assert check.status is Status.OK
-    assert "3 miner" in check.detail
+    assert "3 miners" in check.detail
 
 
 def test_unreachable_node_is_critical():
     assert health.check_node(None).status is Status.CRITICAL
 
 
-def test_desynced_node_is_a_warning():
+def test_desynced_node_is_critical():
     """A stale chain means p2pool builds worthless shares."""
     check = health.check_node(NodeInfo(synchronized=False, height=100))
-    assert check.status is Status.WARNING
-    assert "not synchronised" in check.detail
+    assert check.status is Status.CRITICAL
+    assert check.problem == "monerod is not synced (height 100)"
 
 
 def test_synced_node_is_ok():
     check = health.check_node(NodeInfo(synchronized=True, height=3_200_000, status="OK"))
     assert check.status is Status.OK
-    assert "3200000" in check.detail
+    assert check.detail == "synced"
 
 
 def test_node_with_unreported_sync_state_is_unknown():
@@ -94,7 +99,8 @@ def test_some_processes_stopped_is_a_warning():
     statuses = {"xmrig": True, "p2pool": False}
     check = health.check_processes(statuses, {"xmrig", "p2pool"})
     assert check.status is Status.WARNING
-    assert "p2pool" in check.detail
+    assert check.detail == "1 of 2 running"
+    assert check.problem == "p2pool is stopped"
 
 
 def test_everything_stopped_is_critical():
@@ -134,7 +140,7 @@ def test_open_api_over_plain_http_is_flagged():
     """This is the combination that leaks the bearer token."""
     check = health.check_api_exposure(False, "http://rig.example")
     assert check.status is Status.WARNING
-    assert "cleartext" in check.detail
+    assert "cleartext" in check.problem
 
 
 def test_open_api_over_https_is_ok():
@@ -177,7 +183,7 @@ def test_checks_are_grouped_into_sections():
     sections = dict(report.by_section())
     assert "Mining" in sections
     assert "Node" in sections
-    assert "System" in sections
+    assert "Computer" in sections
     assert "Security" in sections
 
 
@@ -186,7 +192,7 @@ def test_sections_follow_a_fixed_order():
     report.add("a", Status.OK, "", health.SECTION_SECURITY)
     report.add("b", Status.OK, "", health.SECTION_MINING)
     report.add("c", Status.OK, "", health.SECTION_SYSTEM)
-    assert [name for name, _ in report.by_section()] == ["Mining", "System", "Security"]
+    assert [name for name, _ in report.by_section()] == ["Mining", "Computer", "Security"]
 
 
 def test_empty_sections_are_omitted():
@@ -235,3 +241,105 @@ def test_real_problems_still_drive_the_verdict():
     report.checks.append(health.check_vrm(62.0, AlertSettings()))
     assert report.overall is Status.CRITICAL
     assert "1 problem" in report.summary
+
+
+# --- The message --------------------------------------------------------------
+
+GREEN, ORANGE, RED = constants.GREEN_CIRCLE, constants.ORANGE_CIRCLE, constants.RED_CIRCLE
+
+
+def _message(*, node=None, statuses=None, cpu=57.6, beat_error="") -> str:
+    alerts = AlertSettings()
+    statuses = statuses or dict.fromkeys(("monerod", "p2pool", "xmrig", "xmrig-proxy"), True)
+    report = health.HealthReport(
+        [
+            health.check_proxy(RigSummary(miners_now=4)),
+            health.check_node(node or NodeInfo(synchronized=True, height=3_312_345)),
+            health.check_processes(statuses, set(statuses)),
+            health.check_temperature(cpu, alerts),
+            health.check_vrm(71.0, alerts),
+            health.check_disk(212.34, 20.0),
+            health.check_api_exposure(True, "https://rig.example"),
+            health.check_pool_guard(enabled=True, changed=False),
+            health.check_heartbeat(
+                configured=True, last_ok_age_secs=70, last_error=beat_error,
+                failures_in_a_row=3 if beat_error else 0,
+            ),
+        ]
+    )
+    messages = formatting.health_messages(report)
+    assert len(messages) == 1
+    return html.unescape(re.sub(r"<[^>]+>", "", messages[0]))
+
+
+def test_the_whole_message():
+    text = _message()
+    assert text[: text.index("Updated ")] == f"""{GREEN} All systems normal
+
+Mining
+{GREEN} Proxy      4 miners
+{GREEN} Programs   4 of 4 running
+
+Node
+{GREEN} monerod    synced
+
+Computer
+{GREEN} CPU        57.6 °C
+{GREEN} VRM        71.0 °C
+{GREEN} Disk       212 GB free
+{GREEN} Heartbeat  1 min ago
+
+Security
+{GREEN} API        closed
+{GREEN} Wallet     unchanged
+
+"""
+
+
+def test_problems_come_first_worst_first():
+    text = _message(
+        node=NodeInfo(synchronized=False, height=3_312_345),
+        statuses={"p2pool": False, "xmrig": True},
+    )
+    assert text.startswith(
+        f"{RED} 2 problems\n{RED} monerod is not synced (height 3,312,345)\n"
+        f"{ORANGE} p2pool is stopped\n\nMining"
+    )
+    assert f"{ORANGE} Programs   1 of 2 running" in text
+
+
+def test_a_missing_reading_is_explained_but_not_a_problem():
+    text = _message(cpu=None)
+    assert text.startswith(f"{constants.BLACK_CIRCLE} 1 unknown\n")
+    assert "cannot be read" in text and "problem" not in text
+
+
+def test_errors_from_outside_are_escaped():
+    report = health.HealthReport(
+        [
+            health.check_heartbeat(
+                configured=True, last_ok_age_secs=None, last_error="<html>", failures_in_a_row=1
+            )
+        ]
+    )
+    assert "&lt;html&gt;" in formatting.health_messages(report)[0]
+
+
+def test_several_stopped_programs_read_naturally():
+    check = health.check_processes(dict.fromkeys("abc", False), set("abc"))
+    assert check.problem == "a, b and c are stopped"
+
+
+def test_every_problem_has_a_sentence():
+    alerts = AlertSettings()
+    checks = [
+        health.check_proxy(None), health.check_proxy(RigSummary()),
+        health.check_node(None), health.check_node(NodeInfo()),
+        health.check_node(NodeInfo(synchronized=True, status="BUSY")),
+        health.check_processes({}, set()),
+        health.check_temperature(None, alerts), health.check_temperature(99.0, alerts),
+        health.check_disk(None, 20.0), health.check_disk(5.0, 20.0),
+        health.check_pool_guard(enabled=True, changed=True),
+        health.check_api_exposure(False, "http://rig.example"),
+    ]
+    assert all(check.problem and check.status is not Status.OK for check in checks)

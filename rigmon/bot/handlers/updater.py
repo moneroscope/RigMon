@@ -6,8 +6,7 @@ downloaded, so the confirmation names what it will install rather than asking
 you to approve an unspecified "latest".
 
 Rollback is a button on the same menu, shown only when a stored previous
-version exists. It used to be reachable only via a hidden /rollback command,
-which is not much of a recovery path if you have to already know it is there.
+version exists.
 
 The download-extract-restart chain runs in a worker thread; it used to run
 inside the coroutine and froze the bot for minutes.
@@ -54,8 +53,14 @@ def _restorable(settings: Settings) -> tuple[str, ...]:
     )
 
 
+def _installed(settings: Settings, name: str) -> str:
+    """The version, or "unknown" when this bot did not install it."""
+    version = updater.installed_version(settings.software[name])
+    return version if version and not version.startswith("unknown") else "unknown"
+
+
 def _menu_content(settings: Settings):
-    """Body and keyboard for the updater menu, shared by command and callback."""
+    """Body and keyboard for the updater menu. Reads files, so call it in a thread."""
     available = tuple(name for name in keyboards.UPDATABLE if name in settings.software)
     if not available:
         return (
@@ -66,24 +71,11 @@ def _menu_content(settings: Settings):
 
     restorable = _restorable(settings)
 
-    message = formatting.headline("Software Updater")
-    message += (
-        "\n\nPick a package. The next screen shows the exact version from "
-        "GitHub before anything is downloaded."
+    message = formatting.section(
+        "Update a program", [(name, _installed(settings, name)) for name in available], 14
     )
-    message += "\n\nStopped and restarted by each update:"
-    for name in available:
-        affected = ", ".join(DEPENDENCIES.get(name, ()))
-        message += (
-            f"\n{constants.BULLET} <b>{formatting.esc(name)}</b> "
-            f"{constants.RIGHTWARDS_ARROW} {formatting.esc(affected)}"
-        )
     if restorable:
-        message += (
-            f"\n\nA previous version is stored for "
-            f"{formatting.esc(', '.join(restorable))}, so <b>Roll back</b> below "
-            f"can undo an update."
-        )
+        message += f"\nPrevious version stored: {formatting.esc(', '.join(restorable))}"
     if not settings.require_checksum:
         message += (
             f"\n\n{constants.RED_CIRCLE} Checksum verification is disabled "
@@ -94,7 +86,7 @@ def _menu_content(settings: Settings):
 
 async def updater_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """/updater — pick a package to update, or roll one back."""
-    body, markup = _menu_content(get_state(context).settings)
+    body, markup = await asyncio.to_thread(_menu_content, get_state(context).settings)
     await guards.reply(update, context, body, reply_markup=markup)
 
 
@@ -105,7 +97,7 @@ async def on_updater_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    in_time = await guards.acknowledge(query)
 
     parts = query.data.split(":")
     action = parts[1] if len(parts) > 1 else ""
@@ -115,8 +107,12 @@ async def on_updater_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
         await guards.edit(query, context, "Cancelled.")
         return
 
+    if not in_time:
+        await guards.reject_late_press(update, context)
+        return
+
     if action == "menu":
-        body, markup = _menu_content(settings)
+        body, markup = await asyncio.to_thread(_menu_content, settings)
         await guards.edit(query, context, body, reply_markup=markup)
         return
 
@@ -176,7 +172,7 @@ async def _show_version(query, context, settings: Settings, software: str) -> No
         return
 
     affected = ", ".join(DEPENDENCIES.get(software, ()))
-    message = formatting.headline(f"Update {software}?")
+    message = formatting.title(f"Update {software}?")
 
     message += formatting.field("Latest version", asset.version or "unknown")
     message += formatting.field("Release file", asset.name)
@@ -305,7 +301,7 @@ def _restart_after(settings: Settings, software: str) -> str:
     if not notes:
         if node_started:
             return "\n\nmonerod is running. p2pool starts once it is synced."
-        return "\n\nAll stopped processes were restarted."
+        return "\n\nAll stopped programs were restarted."
     return "\n\n" + constants.ORANGE_CIRCLE + " " + formatting.esc("; ".join(notes)) + "."
 
 
@@ -325,7 +321,7 @@ def _rollback_content(settings: Settings):
             None,
         )
 
-    message = formatting.headline("Roll back")
+    message = formatting.title("Roll back a program")
     message += "\n\nStored previous versions:"
     for name, age in restorable.items():
         when = formatting.ago(age) if age is not None else "unknown age"
@@ -334,17 +330,11 @@ def _rollback_content(settings: Settings):
             f"({formatting.esc(when)})"
         )
     message += (
-        "\n\nRolling back stops the process, restores the previous binary and "
+        "\n\nRolling back stops the program, restores the previous binary and "
         "restarts it. The backup is left in place, so rolling back twice does "
         "nothing further."
     )
     return message, keyboards.rollback_menu(tuple(restorable))
-
-
-async def rollback_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/rollback — hidden shortcut; the button lives on /updater."""
-    body, markup = _rollback_content(get_state(context).settings)
-    await guards.reply(update, context, body, reply_markup=markup)
 
 
 async def on_rollback_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -352,12 +342,16 @@ async def on_rollback_callback(update: Update, context: ContextTypes.DEFAULT_TYP
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    in_time = await guards.acknowledge(query)
 
     parts = query.data.split(":")
     action = parts[1] if len(parts) > 1 else ""
     if action == keyboards.CANCEL:
         await guards.edit(query, context, "Cancelled.")
+        return
+
+    if not in_time:
+        await guards.reject_late_press(update, context)
         return
 
     software = parts[2] if len(parts) > 2 else ""

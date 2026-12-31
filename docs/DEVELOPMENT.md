@@ -29,7 +29,7 @@ enforces the layering, the version and the module list in the README.
 
 - `config.ini`, `config_watcher.ini`, `config_updater_*.ini`: tokens, wallet,
   Telegram ID, rig names. Document new settings in the `.example` files.
-- `rigmon_state.json`, `pool_baseline.json`, `bot_log.log*`: runtime data.
+- `rigmon_state.json`, `rigmon_history.json`, `pool_baseline.json`, `bot_log.log*`: runtime data.
 - `sensors/`: third-party binaries, installed separately.
 
 Tests and docs use made-up values: `rig-a`, `rig.example`, `1.2.3.4`.
@@ -63,3 +63,12 @@ bot. Unlike a zip, this also removes files a release dropped. Go back with
 
 Either way your configs, state, `sensors\` and `.venv` stay in place, and
 changed requirements are installed on the next start.
+
+Then check on the rig:
+
+- `check.bat` shows no `FAIL` line.
+- `/health` reports Mining, Node, Computer and Security, and `/miners` lists every
+  rig whole.
+- Restarting the bot while a monitored miner is mining gives no new UP alert.
+- What the release changed works. For the updater, `/proc` or `/power`, try it at
+  a time when you can reach the rig.

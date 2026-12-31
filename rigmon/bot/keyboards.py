@@ -28,13 +28,18 @@ NS_ROLLBACK = "rb"
 NS_SETTINGS = "set"
 NS_DEBUG = "dbg"
 NS_VIEW = "view"
+NS_WALLETS = "wal"
 NS_LIVE = "live"
 NS_HOME = "home"
 NS_POOL = "pool"
 
 CANCEL = "cancel"
 
-UPDATABLE = ("p2pool", "monerod", "xmrig", "xmrig-proxy")
+UPDATABLE = ("monerod", "p2pool", "xmrig", "xmrig-proxy")
+
+
+# The last row says where you are: Home under a main menu, Back and Home in a
+# submenu, Cancel only where a button would act.
 
 
 def _cancel_row(namespace: str) -> list[InlineKeyboardButton]:
@@ -51,8 +56,9 @@ HOME_BUTTONS: tuple[tuple[str, str], ...] = (
     ("rig", "🖥 Rig"),
     ("earnings", "💰 Earnings"),
     ("forecast", "📈 Forecast"),
+    ("history", "🗓 History"),
     ("live", "📌 Live"),
-    ("proc", "⚙️ Processes"),
+    ("proc", "⚙️ Programs"),
     ("watcher", "🔔 Watcher"),
     ("updater", "⬆️ Updater"),
     ("settings", "🛠 Settings"),
@@ -67,6 +73,18 @@ QUICK_SCREENS: tuple[str, ...] = ("miners", "health", "earnings", "live")
 
 def home_button() -> InlineKeyboardButton:
     return InlineKeyboardButton(HOME_LABEL, callback_data=f"{NS_HOME}:menu")
+
+
+def _back_row(callback: str) -> list[InlineKeyboardButton]:
+    return [InlineKeyboardButton("Back", callback_data=callback), home_button()]
+
+
+def _refresh(callback: str) -> InlineKeyboardButton:
+    return InlineKeyboardButton(f"{constants.REFRESH} Refresh", callback_data=callback)
+
+
+def _pairs(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
+    return [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
 
 
 def home_menu() -> InlineKeyboardMarkup:
@@ -107,25 +125,35 @@ def refresh_button(view: str) -> InlineKeyboardMarkup:
     """Refresh and Home under a status view such as /miners or /health.
 
     Refreshing re-renders the same view in the same message, rather than
-    sending another copy under it.
+    sending another copy under it. ``view`` may carry an argument, as in
+    ``forecast:5.325``.
     """
-    return InlineKeyboardMarkup(
-        [[
-            InlineKeyboardButton(
-                f"{constants.REFRESH} Refresh", callback_data=f"{NS_VIEW}:{view}"
-            ),
-            home_button(),
-        ]]
-    )
+    return InlineKeyboardMarkup([[_refresh(f"{NS_VIEW}:{view}"), home_button()]])
+
+
+def history_menu(days: int) -> InlineKeyboardMarkup:
+    """The two periods of /history, then Refresh and Home."""
+    periods = [
+        InlineKeyboardButton(f"{period} days", callback_data=f"{NS_VIEW}:history:{period}")
+        for period in (7, 30)
+    ]
+    return InlineKeyboardMarkup([periods, [_refresh(f"{NS_VIEW}:history:{days}"), home_button()]])
+
+
+def miners_buttons(view: str, *, wallets: bool) -> InlineKeyboardMarkup:
+    """Refresh and Home, with one button for every full wallet address."""
+    rows = list(refresh_button(view).inline_keyboard)
+    if wallets:
+        button = InlineKeyboardButton("Full wallets", callback_data=f"{NS_WALLETS}:{view}")
+        rows.insert(0, (button,))
+    return InlineKeyboardMarkup(rows)
 
 
 def live_menu() -> InlineKeyboardMarkup:
     """Buttons under the pinned live status."""
     return InlineKeyboardMarkup(
         [[
-            InlineKeyboardButton(
-                f"{constants.REFRESH} Refresh", callback_data=f"{NS_LIVE}:refresh"
-            ),
+            _refresh(f"{NS_LIVE}:refresh"),
             InlineKeyboardButton("Stop", callback_data=f"{NS_LIVE}:stop"),
         ]]
     )
@@ -136,21 +164,18 @@ def updater_menu(
 ) -> InlineKeyboardMarkup:
     """Software selection for /updater.
 
-    The rollback route is a button here rather than only the hidden /rollback
-    command — a recovery path you have to already know about is not much of a
-    recovery path. It appears only when a previous version actually exists.
+    Roll back appears only when a previous version actually exists.
     """
     buttons = [
         InlineKeyboardButton(name, callback_data=f"{NS_UPDATER}:select:{name}")
         for name in available
     ]
-    rows = [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
+    last = [home_button()]
     if restorable:
-        rows.append([InlineKeyboardButton(
-            "Roll back a previous update", callback_data=f"{NS_UPDATER}:rollback"
-        )])
-    rows.append(_cancel_row(NS_UPDATER))
-    return InlineKeyboardMarkup(rows)
+        last.insert(0, InlineKeyboardButton(
+            "Roll back", callback_data=f"{NS_UPDATER}:rollback"
+        ))
+    return InlineKeyboardMarkup([*_pairs(buttons), last])
 
 
 def updater_confirm(software: str, version: str = "") -> InlineKeyboardMarkup:
@@ -173,14 +198,15 @@ def updater_confirm(software: str, version: str = "") -> InlineKeyboardMarkup:
 def api_menu(*, currently_closed: bool) -> InlineKeyboardMarkup:
     """Toggle for the xmrig-proxy API bind address."""
     if currently_closed:
-        action = InlineKeyboardButton(
-            f"Open API {constants.GREEN_CIRCLE}", callback_data=f"{NS_API}:open"
-        )
+        action = InlineKeyboardButton("Open API", callback_data=f"{NS_API}:open")
     else:
-        action = InlineKeyboardButton(
-            f"Close API {constants.RED_CIRCLE}", callback_data=f"{NS_API}:close"
-        )
-    return InlineKeyboardMarkup([[action], _cancel_row(NS_API)])
+        action = InlineKeyboardButton("Close API", callback_data=f"{NS_API}:close")
+    return InlineKeyboardMarkup([[action], _back_row(f"{NS_SETTINGS}:menu")])
+
+
+def settings_back() -> InlineKeyboardMarkup:
+    """Under a settings screen that only shows something."""
+    return InlineKeyboardMarkup([_back_row(f"{NS_SETTINGS}:menu")])
 
 
 def pool_approve(fingerprint: str) -> InlineKeyboardMarkup:
@@ -198,39 +224,37 @@ def watch_key(name: str) -> str:
     return hashlib.sha1(name.encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
 
 
-def watcher_menu(
-    *, currently_active: bool, watched: tuple[str, ...] = ()
-) -> InlineKeyboardMarkup:
-    """Toggle monitoring, add a miner, and remove any already watched.
+def watcher_menu(*, currently_active: bool, has_miners: bool = False) -> InlineKeyboardMarkup:
+    """Turn monitoring on or off, and add or remove a miner."""
+    toggle = (
+        InlineKeyboardButton("Turn off", callback_data=f"{NS_WATCHER}:disable")
+        if currently_active
+        else InlineKeyboardButton("Turn on", callback_data=f"{NS_WATCHER}:enable")
+    )
+    rows = [[toggle, InlineKeyboardButton("Add miner", callback_data=f"{NS_WATCHER}:add")]]
+    if has_miners:
+        rows.append([InlineKeyboardButton(
+            "Remove a miner", callback_data=f"{NS_WATCHER}:remove"
+        )])
+    rows.append([_refresh(f"{NS_WATCHER}:menu"), home_button()])
+    return InlineKeyboardMarkup(rows)
 
-    Miner names cannot come from a button, so adding sets a flag and the bot
-    reads the next message the operator sends. Removing is a button per name,
-    which is the common case and needs no typing.
+
+def watcher_remove_menu(watched: tuple[str, ...]) -> InlineKeyboardMarkup:
+    """One button per monitored miner; pressing it removes that miner.
+
+    The buttons carry a hash of the name rather than the name itself:
+    callback_data is capped at 64 bytes and a name could be long or contain a
+    colon, the field separator. Not an index either: a button drawn before the
+    list changed would remove whichever miner had moved into that position.
     """
-    rows: list[list[InlineKeyboardButton]] = []
-
-    if currently_active:
-        rows.append([InlineKeyboardButton(
-            f"Disable watcher {constants.RED_CIRCLE}", callback_data=f"{NS_WATCHER}:disable"
-        )])
-    else:
-        rows.append([InlineKeyboardButton(
-            f"Enable watcher {constants.GREEN_CIRCLE}", callback_data=f"{NS_WATCHER}:enable"
-        )])
-
-    rows.append([InlineKeyboardButton("Add miner", callback_data=f"{NS_WATCHER}:add")])
-
-    # A hash of the name rather than the name itself: callback_data is capped
-    # at 64 bytes and a name could be long or contain a colon, the field
-    # separator. Not an index either: a button drawn before the list changed
-    # would remove whichever miner had moved into that position.
+    rows = []
     for name in watched:
         label = name if len(name) <= 24 else name[:23] + "\u2026"
         rows.append([InlineKeyboardButton(
             f"Remove {label}", callback_data=f"{NS_WATCHER}:rm:{watch_key(name)}"
         )])
-
-    rows.append(_cancel_row(NS_WATCHER))
+    rows.append(_back_row(f"{NS_WATCHER}:menu"))
     return InlineKeyboardMarkup(rows)
 
 
@@ -244,7 +268,7 @@ def watcher_add_cancel() -> InlineKeyboardMarkup:
 def power_confirm(action: str, token: str) -> InlineKeyboardMarkup:
     """Two-step confirmation for shutdown and restart.
 
-    ``/turn_off_rig`` previously shut the machine down thirty seconds after a
+    An old command shut the machine down thirty seconds after a
     single keystroke, with no way to change your mind short of a second
     command. The token is checked against ``user_data`` and expires, so a
     stale button from an old message does nothing.
@@ -286,7 +310,7 @@ NODE_PROGRAMS = ("p2pool", "monerod")
 def proc_menu(
     statuses: dict[str, bool], *, node_as_unit: bool = False
 ) -> InlineKeyboardMarkup:
-    """One row per process: stop if running, start if not, plus restart.
+    """One row per program: stop if running, start if not, plus restart.
 
     The buttons offered depend on current state, so there is no way to ask for
     an action that makes no sense — no "start" on something already running.
@@ -309,7 +333,7 @@ def proc_menu(
                         f"Stop {label}", callback_data=f"{NS_PROC}:stop:{name}"
                     ),
                     InlineKeyboardButton(
-                        f"Restart {label}", callback_data=f"{NS_PROC}:restart:{name}"
+                        "Restart", callback_data=f"{NS_PROC}:restart:{name}"
                     ),
                 ]
             )
@@ -319,12 +343,7 @@ def proc_menu(
                     f"Start {label}", callback_data=f"{NS_PROC}:start:{name}"
                 )]
             )
-    rows.append(
-        [
-            InlineKeyboardButton("Refresh", callback_data=f"{NS_PROC}:refresh"),
-            InlineKeyboardButton("Close", callback_data=f"{NS_PROC}:{CANCEL}"),
-        ]
-    )
+    rows.append([_refresh(f"{NS_PROC}:refresh"), home_button()])
     return InlineKeyboardMarkup(rows)
 
 
@@ -334,10 +353,7 @@ def rollback_menu(available: tuple[str, ...]) -> InlineKeyboardMarkup:
         InlineKeyboardButton(name, callback_data=f"{NS_ROLLBACK}:select:{name}")
         for name in available
     ]
-    rows = [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
-    rows.append([InlineKeyboardButton("Back", callback_data=f"{NS_UPDATER}:menu")])
-    rows.append(_cancel_row(NS_ROLLBACK))
-    return InlineKeyboardMarkup(rows)
+    return InlineKeyboardMarkup([*_pairs(buttons), _back_row(f"{NS_UPDATER}:menu")])
 
 
 def rollback_confirm(software: str) -> InlineKeyboardMarkup:
@@ -366,7 +382,7 @@ def settings_menu() -> InlineKeyboardMarkup:
             [InlineKeyboardButton("API access", callback_data=f"{NS_SETTINGS}:api")],
             [InlineKeyboardButton("Alert thresholds", callback_data=f"{NS_SETTINGS}:alerts")],
             [InlineKeyboardButton("Check intervals", callback_data=f"{NS_SETTINGS}:intervals")],
-            _cancel_row(NS_SETTINGS),
+            [home_button()],
         ]
     )
 
@@ -374,9 +390,11 @@ def settings_menu() -> InlineKeyboardMarkup:
 def interval_jobs_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         [
-            [InlineKeyboardButton("Watcher", callback_data=f"{NS_SETTINGS}:int:watcher")],
-            [InlineKeyboardButton("Alerts", callback_data=f"{NS_SETTINGS}:int:alerts")],
-            [InlineKeyboardButton("Back", callback_data=f"{NS_SETTINGS}:menu")],
+            [
+                InlineKeyboardButton("Miners", callback_data=f"{NS_SETTINGS}:int:watcher"),
+                InlineKeyboardButton("Alerts", callback_data=f"{NS_SETTINGS}:int:alerts"),
+            ],
+            _back_row(f"{NS_SETTINGS}:menu"),
         ]
     )
 
@@ -385,13 +403,11 @@ def interval_presets_menu(job: str) -> InlineKeyboardMarkup:
     """Preset intervals. Arbitrary values still go through /interval <job> <n>."""
     buttons = [
         InlineKeyboardButton(
-            f"{seconds}s", callback_data=f"{NS_SETTINGS}:setint:{job}:{seconds}"
+            f"{seconds // 60} min", callback_data=f"{NS_SETTINGS}:setint:{job}:{seconds}"
         )
         for seconds in INTERVAL_PRESETS
     ]
-    rows = [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
-    rows.append([InlineKeyboardButton("Back", callback_data=f"{NS_SETTINGS}:intervals")])
-    return InlineKeyboardMarkup(rows)
+    return InlineKeyboardMarkup([*_pairs(buttons), _back_row(f"{NS_SETTINGS}:intervals")])
 
 
 # --- Power ------------------------------------------------------------------
@@ -403,7 +419,7 @@ def power_menu() -> InlineKeyboardMarkup:
             [InlineKeyboardButton("Restart rig", callback_data=f"{NS_POWER}:ask:restart")],
             [InlineKeyboardButton("Shut down rig", callback_data=f"{NS_POWER}:ask:off")],
             [InlineKeyboardButton("Abort pending", callback_data=f"{NS_POWER}:abort")],
-            _cancel_row(NS_POWER),
+            [home_button()],
         ]
     )
 
@@ -416,7 +432,7 @@ def debug_menu() -> InlineKeyboardMarkup:
             [InlineKeyboardButton("Recent log", callback_data=f"{NS_DEBUG}:log")],
             [InlineKeyboardButton("Sensors", callback_data=f"{NS_DEBUG}:sensors")],
             [InlineKeyboardButton("Reset saved state", callback_data=f"{NS_DEBUG}:askreset")],
-            _cancel_row(NS_DEBUG),
+            [home_button()],
         ]
     )
 
@@ -425,6 +441,6 @@ def debug_reset_confirm() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         [
             [InlineKeyboardButton("Yes, reset state", callback_data=f"{NS_DEBUG}:reset")],
-            [InlineKeyboardButton("Back", callback_data=f"{NS_DEBUG}:menu")],
+            [InlineKeyboardButton("Cancel", callback_data=f"{NS_DEBUG}:menu")],
         ]
     )

@@ -45,7 +45,7 @@ class Status(IntEnum):
 # a flat list. Order is the order they appear.
 SECTION_MINING = "Mining"
 SECTION_NODE = "Node"
-SECTION_SYSTEM = "System"
+SECTION_SYSTEM = "Computer"
 SECTION_SECURITY = "Security"
 
 SECTION_ORDER = (SECTION_MINING, SECTION_NODE, SECTION_SYSTEM, SECTION_SECURITY)
@@ -59,6 +59,9 @@ class Check:
     affect the overall verdict. VRM temperature is one: it is worth seeing, but
     a warm power stage is not a reason for the whole rig to read as unhealthy,
     and boards without the sensor should not look broken.
+
+    ``detail`` is a value short enough for one line of the list. ``problem`` is
+    the full sentence shown at the top when something is wrong or unknown.
     """
 
     name: str
@@ -66,6 +69,7 @@ class Check:
     detail: str
     section: str = SECTION_SYSTEM
     informational: bool = False
+    problem: str = ""
 
 
 @dataclass
@@ -86,6 +90,12 @@ class HealthReport:
     def counted(self) -> list[Check]:
         """Checks that contribute to the overall verdict."""
         return [check for check in self.checks if not check.informational]
+
+    @property
+    def problems(self) -> list[Check]:
+        """Everything counted that is not OK, worst first."""
+        found = [check for check in self.counted if check.status is not Status.OK]
+        return sorted(found, key=lambda check: check.status, reverse=True)
 
     def by_section(self) -> list[tuple[str, list[Check]]]:
         """Checks grouped into sections, in SECTION_ORDER, skipping empties."""
@@ -110,37 +120,40 @@ class HealthReport:
 
     @property
     def summary(self) -> str:
-        counts = {status: 0 for status in Status}
-        for check in self.counted:
-            counts[check.status] += 1
-        if self.overall is Status.OK:
-            return "All systems normal."
-        problems = counts[Status.CRITICAL] + counts[Status.WARNING]
-        unknown = counts[Status.UNKNOWN]
+        found = self.problems
+        if not self.counted:
+            return "Nothing was checked"
+        if not found:
+            return "All systems normal"
+        unknown = sum(check.status is Status.UNKNOWN for check in found)
+        real = len(found) - unknown
         parts = []
-        if problems:
-            parts.append(f"{problems} problem(s)")
+        if real:
+            parts.append(f"{real} problem{'s' if real != 1 else ''}")
         if unknown:
             parts.append(f"{unknown} unknown")
-        return ", ".join(parts) + "." if parts else "All systems normal."
+        return ", ".join(parts)
+
+
+def _disk(free_gib: float) -> str:
+    return f"{free_gib:,.{0 if free_gib >= 10 else 1}f} GB free"
 
 
 def check_proxy(summary) -> Check:
     """Is xmrig-proxy answering, and is anything connected to it?"""
     if summary is None:
-        return Check("xmrig-proxy", Status.CRITICAL, "unreachable", SECTION_MINING)
-    if summary.miners_now == 0:
         return Check(
-            "xmrig-proxy",
-            Status.WARNING,
-            "reachable, but no miners connected",
-            SECTION_MINING,
+            "Proxy", Status.CRITICAL, "not answering", SECTION_MINING,
+            problem="xmrig-proxy is not answering",
+        )
+    count = summary.miners_now
+    if count == 0:
+        return Check(
+            "Proxy", Status.WARNING, "no miners", SECTION_MINING,
+            problem="No miners are connected to xmrig-proxy",
         )
     return Check(
-        "xmrig-proxy",
-        Status.OK,
-        f"{summary.miners_now} miner(s), {round(summary.hashrate_1h, 2)} kH/s over 1h",
-        SECTION_MINING,
+        "Proxy", Status.OK, f"{count} miner{'s' if count != 1 else ''}", SECTION_MINING
     )
 
 
@@ -148,52 +161,70 @@ def check_node(info) -> Check:
     """Is monerod up and on the chain tip?
 
     A desynced node means p2pool is building on a stale chain and the shares
-    you submit are worthless, so this is a warning rather than informational.
+    you submit are worthless, so this is as bad as a node that is down.
     """
     if info is None:
-        return Check("monerod", Status.CRITICAL, "unreachable", SECTION_NODE)
-    if info.synchronized is False:
         return Check(
-            "monerod",
-            Status.WARNING,
-            f"not synchronised (height {info.height})",
-            SECTION_NODE,
+            "monerod", Status.CRITICAL, "not answering", SECTION_NODE,
+            problem="monerod is not answering",
+        )
+    if info.synchronized is False:
+        height = f" (height {info.height:,})" if info.height is not None else ""
+        return Check(
+            "monerod", Status.CRITICAL, "not synced", SECTION_NODE,
+            problem=f"monerod is not synced{height}",
         )
     if info.synchronized is None:
-        return Check("monerod", Status.UNKNOWN, "sync state not reported", SECTION_NODE)
+        return Check(
+            "monerod", Status.UNKNOWN, "unknown", SECTION_NODE,
+            problem="monerod does not say whether it is synced",
+        )
     if info.status and str(info.status).upper() != "OK":
-        return Check("monerod", Status.WARNING, f"status {info.status}", SECTION_NODE)
-    return Check(
-        "monerod", Status.OK, f"synchronised at height {info.height}", SECTION_NODE
-    )
+        return Check(
+            "monerod", Status.WARNING, "see above", SECTION_NODE,
+            problem=f"monerod reports status {info.status}",
+        )
+    return Check("monerod", Status.OK, "synced", SECTION_NODE)
 
 
 def check_processes(statuses: dict[str, bool], configured: set[str]) -> Check:
     """Are the configured mining processes running?"""
     relevant = {name: running for name, running in statuses.items() if name in configured}
     if not relevant:
-        return Check("Processes", Status.UNKNOWN, "none configured", SECTION_MINING)
-    stopped = sorted(name for name, running in relevant.items() if not running)
-    if not stopped:
         return Check(
-            "Processes", Status.OK, f"all {len(relevant)} running", SECTION_MINING
+            "Programs", Status.UNKNOWN, "none set up", SECTION_MINING,
+            problem="No programs are set up in the config",
         )
+    stopped = sorted(name for name, running in relevant.items() if not running)
+    detail = f"{len(relevant) - len(stopped)} of {len(relevant)} running"
+    if not stopped:
+        return Check("Programs", Status.OK, detail, SECTION_MINING)
     status = Status.CRITICAL if len(stopped) == len(relevant) else Status.WARNING
+    verb = "is" if len(stopped) == 1 else "are"
+    names = " and ".join(filter(None, [", ".join(stopped[:-1]), stopped[-1]]))
     return Check(
-        "Processes", status, f"stopped: {', '.join(stopped)}", SECTION_MINING
+        "Programs", status, detail, SECTION_MINING, problem=f"{names} {verb} stopped"
     )
 
 
 def check_temperature(celsius: float | None, alerts) -> Check:
     """Is the CPU within its configured band?"""
     if celsius is None:
-        return Check("CPU temperature", Status.UNKNOWN, "no sensor reading", SECTION_SYSTEM)
+        return Check(
+            "CPU", Status.UNKNOWN, "no reading", SECTION_SYSTEM,
+            problem="The CPU temperature cannot be read; see /debug",
+        )
     reading = f"{celsius} {constants.CELSIUS}"
-    if celsius >= alerts.temp_critical_c:
-        return Check("CPU temperature", Status.CRITICAL, reading, SECTION_SYSTEM)
-    if celsius >= alerts.temp_warn_c:
-        return Check("CPU temperature", Status.WARNING, reading, SECTION_SYSTEM)
-    return Check("CPU temperature", Status.OK, reading, SECTION_SYSTEM)
+    for status, limit in (
+        (Status.CRITICAL, alerts.temp_critical_c),
+        (Status.WARNING, alerts.temp_warn_c),
+    ):
+        if celsius >= limit:
+            return Check(
+                "CPU", status, reading, SECTION_SYSTEM,
+                problem=f"The CPU is at {reading} (limit {limit:g} {constants.CELSIUS})",
+            )
+    return Check("CPU", Status.OK, reading, SECTION_SYSTEM)
 
 
 def check_vrm(celsius: float | None, alerts) -> Check:
@@ -204,11 +235,7 @@ def check_vrm(celsius: float | None, alerts) -> Check:
     """
     if celsius is None:
         return Check(
-            "VRM MOS",
-            Status.UNKNOWN,
-            "no sensor on this board",
-            SECTION_SYSTEM,
-            informational=True,
+            "VRM", Status.UNKNOWN, "no sensor", SECTION_SYSTEM, informational=True
         )
     reading = f"{celsius} {constants.CELSIUS}"
     if celsius >= alerts.vrm_critical_c:
@@ -217,23 +244,24 @@ def check_vrm(celsius: float | None, alerts) -> Check:
         status = Status.WARNING
     else:
         status = Status.OK
-    return Check("VRM MOS", status, reading, SECTION_SYSTEM, informational=True)
+    return Check("VRM", status, reading, SECTION_SYSTEM, informational=True)
 
 
 def check_disk(free_gib: float | None, threshold_gib: float) -> Check:
     """Is there room left for the blockchain to grow?"""
     if free_gib is None:
-        return Check("Disk space", Status.UNKNOWN, "could not read", SECTION_SYSTEM)
-    if free_gib < threshold_gib / 2:
-        return Check("Disk space", Status.CRITICAL, f"{free_gib} GB free", SECTION_SYSTEM)
-    if free_gib < threshold_gib:
         return Check(
-            "Disk space",
-            Status.WARNING,
-            f"{free_gib} GB free (below {threshold_gib} GB)",
-            SECTION_SYSTEM,
+            "Disk", Status.UNKNOWN, "no reading", SECTION_SYSTEM,
+            problem="The free disk space cannot be read",
         )
-    return Check("Disk space", Status.OK, f"{free_gib} GB free", SECTION_SYSTEM)
+    detail = _disk(free_gib)
+    if free_gib >= threshold_gib:
+        return Check("Disk", Status.OK, detail, SECTION_SYSTEM)
+    status = Status.CRITICAL if free_gib < threshold_gib / 2 else Status.WARNING
+    return Check(
+        "Disk", status, detail, SECTION_SYSTEM,
+        problem=f"The disk has only {detail} (limit {threshold_gib:g} GB)",
+    )
 
 
 def check_heartbeat(
@@ -252,7 +280,7 @@ def check_heartbeat(
         return Check(
             "Heartbeat",
             Status.UNKNOWN,
-            "off; set [Heartbeat] Url to be alerted when the rig goes silent",
+            "off",
             SECTION_SYSTEM,
             informational=True,
         )
@@ -260,28 +288,32 @@ def check_heartbeat(
         return Check(
             "Heartbeat",
             Status.WARNING,
-            f"pings failing ({last_error}, {failures_in_a_row} in a row)",
+            "failing",
             SECTION_SYSTEM,
+            problem=f"Heartbeat pings are failing ({last_error}, {failures_in_a_row} in a row)",
         )
     if last_ok_age_secs is None:
         return Check(
-            "Heartbeat", Status.UNKNOWN, "no ping sent yet", SECTION_SYSTEM, informational=True
+            "Heartbeat", Status.UNKNOWN, "not sent yet", SECTION_SYSTEM, informational=True
         )
     minutes = int(last_ok_age_secs // 60)
     when = "just now" if minutes < 1 else f"{minutes} min ago"
-    return Check("Heartbeat", Status.OK, f"last ping {when}", SECTION_SYSTEM)
+    return Check("Heartbeat", Status.OK, when, SECTION_SYSTEM)
 
 
 def check_pool_guard(*, enabled: bool, changed: bool | None) -> Check:
     """Is xmrig-proxy still mining to the approved wallet?"""
-    name = "Wallet guard"
+    name = "Wallet"
     if not enabled:
         return Check(name, Status.UNKNOWN, "off", SECTION_SECURITY, informational=True)
     if changed is None:
-        return Check(name, Status.UNKNOWN, "not checked yet", SECTION_SECURITY, informational=True)
+        return Check(name, Status.UNKNOWN, "not checked", SECTION_SECURITY, informational=True)
     if changed:
-        return Check(name, Status.CRITICAL, "wallet or pool changed, not approved", SECTION_SECURITY)
-    return Check(name, Status.OK, "wallet and pool unchanged", SECTION_SECURITY)
+        return Check(
+            name, Status.CRITICAL, "changed", SECTION_SECURITY,
+            problem="The wallet or pool in xmrig-proxy changed without your approval",
+        )
+    return Check(name, Status.OK, "unchanged", SECTION_SECURITY)
 
 
 def check_api_exposure(api_closed: bool, node_url: str) -> Check:
@@ -292,13 +324,14 @@ def check_api_exposure(api_closed: bool, node_url: str) -> Check:
     """
     if api_closed:
         return Check(
-            "API exposure", Status.OK, "closed (loopback only)", SECTION_SECURITY
+            "API", Status.OK, "closed", SECTION_SECURITY
         )
     if node_url.startswith("http://"):
         return Check(
-            "API exposure",
+            "API",
             Status.WARNING,
-            "open over plain HTTP; the bearer token is sent in cleartext",
+            "open, HTTP",
             SECTION_SECURITY,
+            problem="The API is open over plain HTTP, so its token is sent in cleartext",
         )
-    return Check("API exposure", Status.OK, "open over HTTPS", SECTION_SECURITY)
+    return Check("API", Status.OK, "open, HTTPS", SECTION_SECURITY)

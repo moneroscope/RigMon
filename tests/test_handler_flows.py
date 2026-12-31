@@ -26,6 +26,16 @@ def settings(tmp_path):
     return make_settings(tmp_path)
 
 
+@pytest.fixture(autouse=True)
+def proxy_miners(monkeypatch):
+    """What xmrig-proxy reports when /watcher asks; nobody is mining."""
+
+    async def fetch(state):
+        return []
+
+    monkeypatch.setattr(watcher_handler.proxy_api, "fetch_miners", fetch)
+
+
 async def drive(handler, data, settings, bot_data=None):
     query = FakeQuery(data)
     context = FakeContext(settings, bot_data)
@@ -77,30 +87,30 @@ async def test_settings_menu_route(settings):
 
 async def test_settings_alerts_route_shows_both_bands(settings):
     query, _ = await drive(settings_handler.on_settings_callback, "set:alerts", settings)
-    assert "Temperature" in query.last
-    assert "VRM" in query.last
+    assert "CPU     80 °C     95 °C   75 °C" in query.last
+    assert "VRM     90 °C    105 °C   70 °C" in query.last
 
 
 async def test_settings_intervals_route_lists_both_jobs(settings):
     query, _ = await drive(
         settings_handler.on_settings_callback, "set:intervals", settings
     )
-    assert "watcher" in query.last
-    assert "alerts" in query.last
+    assert "Miners    every" in query.last
+    assert "Alerts    every" in query.last
 
 
 async def test_interval_presets_are_offered(settings):
     query, _ = await drive(
         settings_handler.on_settings_callback, "set:int:watcher", settings
     )
-    assert any("s" in label for label in query.labels())
+    assert query.labels()[:4] == ["1 min", "2 min", "5 min", "10 min"]
 
 
 async def test_setting_an_interval_reschedules_the_job(settings):
     query, context = await drive(
         settings_handler.on_settings_callback, "set:setint:watcher:120", settings
     )
-    assert "120" in query.last
+    assert "every 2 min" in query.last
     assert ("watcher", 120) in context.job_queue.scheduled
 
 
@@ -167,7 +177,7 @@ async def test_proc_refresh_lists_every_managed_process(settings, monkeypatch):
 async def test_proc_rejects_an_unknown_process(settings, monkeypatch):
     monkeypatch.setattr(proc.processes, "running_images", lambda names: {n: False for n in names})
     query, _ = await drive(proc.on_proc_callback, "proc:start:nonsense", settings)
-    assert "Unknown process" in query.last
+    assert "Unknown program" in query.last
 
 
 # --- Debug ------------------------------------------------------------------
@@ -230,6 +240,18 @@ async def test_remove_button_removes_the_named_miner(settings, monkeypatch, tmp_
     assert "rig-b" in query.last
 
 
+async def test_the_remove_screen_lists_each_miner(settings, monkeypatch, tmp_path):
+    from rigmon import settings as settings_module
+
+    ini_file = tmp_path / "config_watcher.ini"
+    ini_file.write_text("[MinersToWatch]\nMiners = rig-a, rig-b\n", encoding="utf-8")
+    monkeypatch.setattr(settings_module, "WATCHER_CONFIG", ini_file)
+
+    query, _ = await drive(watcher_handler.on_watcher_callback, "wat:remove", settings)
+    assert query.labels() == ["Remove rig-a", "Remove rig-b", "Back", keyboards.HOME_LABEL]
+    assert watcher_handler.watched_miners() == ["rig-a", "rig-b"]
+
+
 async def test_a_stale_remove_button_removes_nothing(settings, monkeypatch, tmp_path):
     """The list changed after the button was drawn: never remove a neighbour."""
     from rigmon import settings as settings_module
@@ -264,7 +286,7 @@ async def test_a_new_alert_interval_is_shown_straight_away(settings, monkeypatch
 
     query = FakeQuery("set:int:alerts")
     await settings_handler.on_settings_callback(FakeUpdate(query=query), context)
-    assert "300s" in query.last
+    assert "every 5 min" in query.last
 
 
 # --- Critical temperature ---------------------------------------------------------
@@ -351,7 +373,7 @@ async def test_refresh_edits_the_same_message(settings, monkeypatch):
     query, context = await drive(views.on_view_callback, "view:miners", settings)
 
     assert query.answered is True
-    assert "Active Miners" in query.last
+    assert "rig-0 ·" in query.last
     assert "Updated" in query.last
     assert query.labels() == [f"{constants.REFRESH} Refresh", keyboards.HOME_LABEL]
     assert context.bot.sent == []
@@ -362,8 +384,8 @@ async def test_each_shortcut_refreshes_its_own_section(settings, monkeypatch):
 
     _patch_proxy(monkeypatch)
     query, _ = await drive(views.on_view_callback, "view:offline", settings)
-    assert "Offline Miners" in query.last
-    assert "Active Miners" not in query.last
+    assert "No offline miners." in query.last
+    assert "rig-0 ·" not in query.last
 
 
 async def test_a_long_refresh_is_resent_below_and_the_old_button_removed(
@@ -387,7 +409,7 @@ async def test_refresh_of_health(settings, monkeypatch):
     from rigmon.bot.handlers import diagnostics, views
 
     async def fake_health(context):
-        return "<b>Health</b>\nAll systems normal.\n\n<i>Updated 12:00:00</i>"
+        return ["<b>All systems normal</b>\n\n<i>Updated 12:00:00</i>"]
 
     monkeypatch.setattr(diagnostics, "health_content", fake_health)
     query, _ = await drive(views.on_view_callback, "view:health", settings)
@@ -427,6 +449,8 @@ async def test_rendered_keyboards_only_use_registered_namespaces(settings, monke
         keyboards.NS_SETTINGS,
         keyboards.NS_DEBUG,
         keyboards.NS_VIEW,
+        keyboards.NS_WALLETS,
+        keyboards.NS_HOME,
     }
     routes = [
         (settings_handler.on_settings_callback, "set:menu"),

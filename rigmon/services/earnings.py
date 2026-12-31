@@ -35,16 +35,6 @@ class Earnings:
     daily_xmr: float | None = None
     monthly_xmr: float | None = None
 
-    @property
-    def has_price(self) -> bool:
-        return self.price_eur is not None
-
-    def eur(self, xmr: float | None) -> float | None:
-        if xmr is None or self.price_eur is None:
-            return None
-        return round(xmr * self.price_eur, 2)
-
-
 def _atomic_to_xmr(value) -> float:
     try:
         return float(value) / ATOMIC_UNITS_PER_XMR

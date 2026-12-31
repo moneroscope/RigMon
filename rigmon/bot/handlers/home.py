@@ -26,6 +26,7 @@ from rigmon.bot import formatting, guards, keyboards
 from rigmon.bot.handlers import (
     admin,
     diagnostics,
+    history,
     live,
     processes,
     settings,
@@ -46,6 +47,7 @@ SCREENS = {
     "rig": status.rig,
     "earnings": stats.earnings,
     "forecast": stats.forecast,
+    "history": history.show,
     "live": live.live,
     "proc": processes.proc_menu,
     "watcher": watcher.watcher_menu,
@@ -60,7 +62,7 @@ async def _home_text(context: ContextTypes.DEFAULT_TYPE) -> str:
     workers = await proxy_api.fetch_workers(get_state(context))
     return (
         f"{formatting.fleet_verdict(workers)}\n\n"
-        f"{formatting.headline('RigMon')}\n"
+        f"{formatting.title('RigMon')}\n"
         f"Tap a screen. Commands still work; /help lists them all.\n\n"
         f"{formatting.updated_line()}"
     )
@@ -130,7 +132,7 @@ async def on_home_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     query = update.callback_query
     if query is None or query.data is None:
         return
-    await query.answer()
+    await guards.acknowledge(query)
     screen = query.data.split(":", 1)[1] if ":" in query.data else ""
     await open_screen(update, context, screen)
 

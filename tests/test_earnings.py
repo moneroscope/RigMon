@@ -29,18 +29,6 @@ def test_converts_atomic_units_to_xmr():
     assert record.total_xmr == 2.75
 
 
-def test_eur_conversion_uses_the_supplied_price():
-    record = earnings.compute(payload(), 150.0)
-    assert record.has_price is True
-    assert record.eur(2.0) == 300.0
-
-
-def test_eur_is_none_without_a_price():
-    record = earnings.compute(payload(), None)
-    assert record.has_price is False
-    assert record.eur(2.0) is None
-
-
 def test_projections_are_omitted_without_a_time_window():
     """Better to say nothing than to invent a number."""
     record = earnings.compute(payload(), 150.0)

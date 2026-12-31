@@ -22,9 +22,17 @@ import time
 from telegram.ext import ContextTypes
 
 from rigmon import constants
-from rigmon.bot import formatting, guards, incidents, jobs, maintenance, statestore
+from rigmon.bot import (
+    formatting,
+    guards,
+    historylog,
+    incidents,
+    jobs,
+    maintenance,
+    statestore,
+)
 from rigmon.bot.state import STATE_KEY
-from rigmon.services import alerts, processes, supervisor
+from rigmon.services import alerts, history, processes, supervisor
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +117,9 @@ async def _restart(context, settings, decision: supervisor.Decision, chat_id: in
     executable = settings.software[name].executable
     async with window.hold(f"auto-restart of {name}", maintenance.quiet_secs_for(settings)):
         started = await asyncio.to_thread(processes.start_program, executable)
+
+    prefix = history.PREFIX_RESTARTED if started else history.PREFIX_START_FAILED
+    historylog.record(context.bot_data, f"{prefix}{name}")
 
     config = settings.supervisor
     budget = (

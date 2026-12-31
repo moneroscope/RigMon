@@ -204,7 +204,7 @@ def test_configure_can_turn_auto_unblock_off(tmp_path):
 
 # --- Concurrent access -------------------------------------------------------------
 # Real risk: /live, the alarm job, /health and /rig sample from separate worker
-# threads, and /sensors calls reset(), which closes the handle. Unlocked, a
+# threads, and /debug calls reset(), which closes the handle. Unlocked, a
 # reset could close the handle in the middle of another thread's read.
 
 def test_reset_waits_for_a_read_in_progress():

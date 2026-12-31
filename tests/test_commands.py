@@ -18,7 +18,7 @@ ALL_NAMES = {name for name, _, _ in app.COMMANDS}
 
 def test_menu_stays_small():
     """A phone menu you have to scroll is a menu you stop reading."""
-    assert len(app.MENU_COMMANDS) <= 10
+    assert len(app.MENU_COMMANDS) <= 13
 
 
 def test_every_menu_command_has_a_description():
@@ -48,7 +48,7 @@ def test_every_command_has_a_callable():
 
 @pytest.mark.parametrize(
     "name",
-    ["health", "miners", "rig", "earnings", "proc", "watcher", "updater",
+    ["health", "miners", "rig", "earnings", "forecast", "history", "live", "proc", "watcher", "updater",
      "settings", "power", "debug"],
 )
 def test_expected_commands_are_in_the_menu(name):
@@ -64,17 +64,16 @@ def test_single_letter_shortcuts_still_work_but_stay_hidden(name):
 
 @pytest.mark.parametrize(
     "name",
-    ["api", "alerts", "interval", "rollback", "log", "sensors", "stats",
-     "turn_off_rig", "restart_rig", "cancel_power", "resetstate"],
+    ["api", "alerts", "interval", "log", "cancel_power"],
 )
 def test_superseded_commands_still_resolve(name):
     """Merging must not break an existing habit or a link in the docs."""
     assert name in HIDDEN_NAMES
 
 
-@pytest.mark.parametrize("name", ["forecast", "live", "home", "keyboard"])
-def test_argument_commands_are_registered_but_hidden(name):
-    """The menu is full at ten; these are listed in /start instead."""
+@pytest.mark.parametrize("name", ["home", "keyboard"])
+def test_navigation_commands_are_registered_but_hidden(name):
+    """Home is a button everywhere; these are listed in /help."""
     assert name in HIDDEN_NAMES
 
 
@@ -85,10 +84,15 @@ def test_watch_list_editing_stays_a_typed_command(name):
 
 
 def test_destructive_commands_are_not_one_tap_from_the_menu():
-    """/power is in the menu; the two that actually cut power are not."""
+    """/power opens a menu; no command cuts power by itself."""
     assert "power" in MENU_NAMES
-    assert "turn_off_rig" not in MENU_NAMES
-    assert "restart_rig" not in MENU_NAMES
+    assert ALL_NAMES.isdisjoint({"turn_off_rig", "restart_rig"})
+
+
+@pytest.mark.parametrize("name", ["stats", "rollback", "sensors", "resetstate"])
+def test_removed_duplicates_stay_removed(name):
+    """Each is a button in /updater or /debug, or a part of /earnings."""
+    assert name not in ALL_NAMES
 
 
 # --- Keyboards --------------------------------------------------------------
@@ -118,8 +122,7 @@ def test_power_menu_offers_both_actions_and_an_abort():
 def test_power_menu_buttons_only_ask_never_execute():
     """Every power button routes to a confirmation, not to an action."""
     for data in _callbacks(keyboards.power_menu()):
-        action = data.split(":")[1]
-        assert action in {"ask", "abort", keyboards.CANCEL}, data
+        assert data == "home:menu" or data.split(":")[1] in {"ask", "abort"}, data
 
 
 def test_power_confirmation_carries_a_token():
@@ -181,6 +184,7 @@ def test_every_callback_namespace_has_a_registered_handler():
         keyboards.NS_SETTINGS,
         keyboards.NS_DEBUG,
         keyboards.NS_VIEW,
+        keyboards.NS_WALLETS,
         keyboards.NS_LIVE,
         keyboards.NS_HOME,
         keyboards.NS_POOL,

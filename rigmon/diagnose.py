@@ -1,6 +1,6 @@
 """Standalone sensor diagnostic: ``python -m rigmon.diagnose``.
 
-Run this on the rig when /sensors reports nothing. It checks each link in the
+Run this on the rig when /debug reports nothing. It checks each link in the
 chain separately and prints the real error at every step, rather than the
 single "unavailable" the bot can show in a chat message.
 

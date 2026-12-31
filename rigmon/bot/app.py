@@ -31,6 +31,7 @@ from rigmon.bot import guards, jobs, keyboards
 from rigmon.bot.handlers import admin, diagnostics, stats, status
 from rigmon.bot.handlers import alerts as alert_handlers
 from rigmon.bot.handlers import heartbeat as heartbeat_handlers
+from rigmon.bot.handlers import history as history_handlers
 from rigmon.bot.handlers import home as home_handlers
 from rigmon.bot.handlers import intervals as interval_handlers
 from rigmon.bot.handlers import live as live_handlers
@@ -52,22 +53,25 @@ logger = logging.getLogger(__name__)
 
 # (command, handler, menu description).
 #
-# Ten commands appear in Telegram's "/" menu. Everything else is a hidden
-# shortcut: it still works, but does not clutter the list. The set had grown to
-# 24 top-level commands, several of which were the same task split in two.
+# These appear in Telegram's "/" menu, the ones you open most at the top.
+# Everything else is a hidden shortcut: it still works, but does not clutter
+# the list.
 #
 # The single-letter shortcuts are kept deliberately — they are fast to type on
 # a phone, and each renders one section of the merged command it belongs to, so
 # they cannot drift out of sync.
 MENU_COMMANDS: list[tuple[str, object, str]] = [
     ("health", diagnostics.health_check, "Is everything OK"),
-    ("miners", status.miners, "Active and offline miners"),
-    ("rig", status.rig, "Node status and rig performance"),
-    ("earnings", stats.earnings, "Payouts, estimates and pool stats"),
-    ("proc", proc_handlers.proc_menu, "Start, stop and restart processes"),
-    ("watcher", watcher_handlers.watcher_menu, "Miner up/down monitoring"),
-    ("updater", updater_handlers.updater_menu, "Update or roll back software"),
-    ("settings", settings_handlers.settings_menu, "API access, alerts, intervals"),
+    ("miners", status.miners, "Online and offline miners"),
+    ("rig", status.rig, "Hashrate, temperatures and node"),
+    ("earnings", stats.earnings, "Balance and expected income"),
+    ("forecast", stats.forecast, "Income over time, or time to an amount"),
+    ("history", history_handlers.show, "Outages, hashrate and events"),
+    ("live", live_handlers.live, "A pinned status that updates itself"),
+    ("proc", proc_handlers.proc_menu, "Start, stop and restart programs"),
+    ("watcher", watcher_handlers.watcher_menu, "Which miners to monitor"),
+    ("updater", updater_handlers.updater_menu, "Update or roll back a program"),
+    ("settings", settings_handlers.settings_menu, "API access, alerts, check intervals"),
     ("power", admin.power_menu, "Shut down or restart the rig"),
     ("debug", diagnostics.debug_menu, "Log, sensors, reset state"),
 ]
@@ -76,8 +80,8 @@ MENU_COMMANDS: list[tuple[str, object, str]] = [
 HIDDEN_COMMANDS: list[tuple[str, object, str]] = [
     ("start", home_handlers.start, ""),
     ("help", home_handlers.help_command, ""),
-    # The menu is full at ten; Home is reachable from /start, the quick
-    # keyboard and the Home button under every status view.
+    # Home is reachable from /start, the quick keyboard and the Home button
+    # under every screen.
     ("home", home_handlers.home, ""),
     ("keyboard", home_handlers.keyboard, ""),
     # Single-letter shortcuts into one section of a merged command.
@@ -85,25 +89,15 @@ HIDDEN_COMMANDS: list[tuple[str, object, str]] = [
     ("o", status.offline_miners, ""),
     ("n", status.node_info, ""),
     ("s", status.rig_summary, ""),
-    ("stats", stats.pool_stats, ""),
     # Superseded by a menu, kept so existing habits and docs keep working.
     ("api", admin.api_menu, ""),
     ("alerts", settings_handlers.alerts_shortcut, ""),
     ("interval", interval_handlers.interval, ""),
-    ("rollback", updater_handlers.rollback_menu, ""),
     ("log", diagnostics.show_log, ""),
-    ("sensors", diagnostics.list_sensors, ""),
-    ("resetstate", diagnostics.reset_state, ""),
-    ("turn_off_rig", admin.shutdown_menu, ""),
-    ("restart_rig", admin.restart_menu, ""),
     ("cancel_power", admin.cancel_power, ""),
     # Watch list editing needs a typed name, so it stays a command.
     ("watch", watcher_handlers.watch_add, ""),
     ("unwatch", watcher_handlers.watch_remove, ""),
-    # Take an argument, or are used once and then run by themselves; the
-    # menu is full at ten. Listed in /start.
-    ("forecast", stats.forecast, ""),
-    ("live", live_handlers.live, ""),
 ]
 
 COMMANDS: list[tuple[str, object, str]] = MENU_COMMANDS + HIDDEN_COMMANDS
@@ -139,6 +133,7 @@ def build(settings: Settings) -> Application:
         (keyboards.NS_SETTINGS, settings_handlers.on_settings_callback),
         (keyboards.NS_DEBUG, diagnostics.on_debug_callback),
         (keyboards.NS_VIEW, view_handlers.on_view_callback),
+        (keyboards.NS_WALLETS, view_handlers.on_wallets_callback),
         (keyboards.NS_LIVE, live_handlers.on_live_callback),
         (keyboards.NS_HOME, home_handlers.on_home_callback),
         (keyboards.NS_POOL, poolguard_handlers.on_pool_callback),
@@ -183,6 +178,7 @@ def build(settings: Settings) -> Application:
     live_handlers.schedule(application)
     heartbeat_handlers.schedule(application)
     poolguard_handlers.schedule(application)
+    history_handlers.schedule(application)
     return application
 
 
@@ -220,7 +216,7 @@ async def _post_init(application: Application) -> None:
             logger.info("VRM temperature at startup: %s", temps.vrm)
     else:
         logger.warning(
-            "CPU temperature unavailable from any source. Run /sensors, or "
+            "CPU temperature unavailable from any source. Run /debug, or "
             "python -m rigmon.diagnose."
         )
 
