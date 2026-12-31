@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1110" width="2080" height="1110" font-family="Segoe UI, Inter, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1300" width="2080" height="1300" font-family="Segoe UI, Inter, Arial, sans-serif">
 <title>RigMon: how it fits into a home mining setup</title><defs>
 <marker id="ff7a1a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff7a1a"/></marker>
 <marker id="4aa8ff" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa8ff"/></marker>
 <marker id="98a6b8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#98a6b8"/></marker>
 <style>.f{animation:flow 1.8s linear infinite}.p{animation:pulse 2s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes flow{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}.b,.t{opacity:0}.o{animation:old 12s infinite}.b{animation:new 12s infinite}.t{animation:tap 12s infinite;transform-box:fill-box;transform-origin:center}.k{animation:key 12s infinite}@keyframes old{0%,40%{opacity:1}41%,96%{opacity:0}97%,100%{opacity:1}}@keyframes new{0%,42%{opacity:0}43%,95%{opacity:1}96%,100%{opacity:0}}@keyframes tap{0%,28%{opacity:0;transform:scale(1.7)}34%{opacity:.9;transform:scale(1)}38%{opacity:.9;transform:scale(.75)}44%{opacity:0;transform:scale(1.5)}100%{opacity:0}}@keyframes key{0%,35%{fill:#33465b}38%,41%{fill:#ff7a1a}47%,100%{fill:#33465b}}.x{opacity:0;animation:out 24s infinite}.n{animation:main 24s infinite}@keyframes main{0%,58%{opacity:1}60%,90%{opacity:0}92%,100%{opacity:1}}@keyframes out{0%,58%{opacity:0}60%,90%{opacity:1}92%,100%{opacity:0}}.g{opacity:0;animation:glow 12s infinite}.e .o,.e .b,.e .t,.e .k,.e .g{animation-delay:4s}@keyframes glow{0%,41%{opacity:0}45%{opacity:1}52%{opacity:.75}58%{opacity:1}72%,100%{opacity:0}}@media (prefers-reduced-motion:reduce){.f,.p,.o,.b,.t,.k,.g,.n,.x{animation:none}}</style><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#1d2937"/></pattern><radialGradient id="glow"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".38"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient><filter id="blur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1219"/><stop offset="1" stop-color="#121c28"/></linearGradient><linearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a2b"/><stop offset="1" stop-color="#e85d04"/></linearGradient></defs>
-<rect width="2080" height="1110" fill="url(#bg)"/>
-<rect width="2080" height="1110" fill="url(#grid)"/>
+<rect width="2080" height="1300" fill="url(#bg)"/>
+<rect width="2080" height="1300" fill="url(#grid)"/>
 <text x="58" y="88" font-size="58" font-weight="700" fill="#f3f6fa">Your Monero rig, <tspan fill="#ff7a1a">in your pocket</tspan></text>
 <text x="60" y="130" font-size="22" fill="#c3cedb" font-weight="400" text-anchor="start" letter-spacing="0">One PC runs everything, your other miners just connect. The RigMon bot watches it all on Telegram.</text>
 <text x="60" y="180" font-size="20" fill="#f3f6fa" font-weight="700" text-anchor="start" letter-spacing="0">Other miners just connect</text>
@@ -119,8 +119,13 @@
 <rect x="1618" y="374" width="58" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
 <text x="1647.0" y="398" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/rig</text>
 <rect x="1434" y="420" width="242" height="172" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<g class="n">
 <circle cx="1454" cy="444" r="7" fill="#35c77a"/>
 <text x="1470" y="450" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Node synced</text>
+</g><g class="x">
+<circle cx="1454" cy="444" r="7" fill="#ffb020"/>
+<text x="1470" y="450" font-size="15" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Mining on the backup pool</text>
+</g>
 <text x="1448" y="472" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Pool</text>
 <g class="n">
 <text x="1662" y="472" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">MoneroOcean</text>
@@ -237,10 +242,10 @@
 <g class="n">
 <circle cx="1774" cy="778" r="7" fill="#35c77a"/>
 <text x="1790" y="784" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">MoneroOcean is back</text>
-<text x="1768" y="808" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">12 min · 14:02–14:14</text>
+<text x="1768" y="808" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">3 h 10 min · 09:05–12:15</text>
 </g><g class="x">
 <circle cx="1774" cy="778" r="7" fill="#ffb020"/>
-<text x="1790" y="784" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Mining on the backup pool</text>
+<text x="1790" y="784" font-size="15" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Mining on the backup pool</text>
 <text x="1768" y="808" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">MoneroOcean is not answering</text>
 </g>
 <text x="60" y="672" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">WHEN A MINER STOPS</text>
@@ -255,36 +260,68 @@
 <circle cx="77" cy="810" r="16" fill="#f0525f"/>
 <text x="77" y="816" font-size="18" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0">3</text>
 <text x="108" y="817" font-size="20" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Your phone tells you</text>
-<path d="M62 1071H102" stroke="#4aa8ff" stroke-width="3" stroke-dasharray="none"/>
-<text x="114" y="1077" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Mining</text>
-<path d="M200 1071H240" stroke="#ff7a1a" stroke-width="3" stroke-dasharray="8 8"/>
-<text x="252" y="1077" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Checks and controls</text>
-<path d="M446 1071H486" stroke="#ff7a1a" stroke-width="3" stroke-dasharray="none"/>
-<text x="498" y="1077" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Messages</text>
-<rect x="60" y="900" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
-<rect x="60" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
-<g transform="translate(90,938)" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 26C14 6 38 6 50 26C38 46 14 46 2 26z"/><circle cx="26" cy="26" r="8"/></g>
-<text x="166" y="944" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">See</text>
-<text x="166" y="976" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Hashrate, temperatures, node</text>
-<text x="166" y="1002" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">and expected earnings</text>
-<rect x="555" y="900" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
-<rect x="555" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
-<g transform="translate(585,938)" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38V24a16 16 0 0 1 32 0V38l5 6H5zM20 50h12"/></g>
-<text x="661" y="944" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Know</text>
-<text x="661" y="976" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">A miner dropped out, the rig is</text>
-<text x="661" y="1002" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">too hot, the internet was down</text>
-<rect x="1050" y="900" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
-<rect x="1050" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
-<g transform="translate(1080,938)" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M44 26a18 18 0 1 1-6-13.500M40 3v11H29"/><path d="M26 17v10"/></g>
-<text x="1156" y="944" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Act</text>
-<text x="1156" y="976" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Restart a program, install an</text>
-<text x="1156" y="1002" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">update or reboot the rig</text>
-<rect x="1545" y="900" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
-<rect x="1545" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
-<g transform="translate(1575,938)" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="26" r="21"/><path d="M26 13V26l9 6"/></g>
-<text x="1651" y="944" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Look back</text>
-<text x="1651" y="976" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Outages, hashrate and payouts</text>
-<text x="1651" y="1002" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">of the last 30 days</text>
-<text x="1040.0" y="1078" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="middle" letter-spacing="0">@moneroscope</text>
-<text x="2020" y="1076" font-size="14" fill="#7d8ca0" font-weight="400" text-anchor="end" letter-spacing="0">Example names and numbers</text>
+<rect x="60" y="880" width="1960" height="180" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="60" y="902" width="5" height="136" rx="2.5" fill="#ffb020"/>
+<text x="92" y="932" font-size="24" fill="#ffb020" font-weight="700" text-anchor="start" letter-spacing="0">MoneroOcean down? Keep mining.</text>
+<text x="92" y="968" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">xmrig-proxy switches to your own p2pool,</text>
+<text x="92" y="994" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">and back when MoneroOcean answers again.</text>
+<text x="92" y="1026" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">RigMon tells you, and records it.</text>
+<rect x="572.0" y="956" width="126.0" height="40" rx="10" fill="#4aa8ff"/>
+<text x="635.0" y="982" font-size="16" fill="#0c1219" font-weight="700" text-anchor="middle" letter-spacing="0">MoneroOcean</text>
+<rect x="702.0" y="956" width="376.0" height="40" rx="10" fill="#ffb020"/>
+<text x="890.0" y="982" font-size="16" fill="#0c1219" font-weight="700" text-anchor="middle" letter-spacing="0">p2pool · backup pool</text>
+<rect x="1082.0" y="956" width="246.0" height="40" rx="10" fill="#4aa8ff"/>
+<text x="1205.0" y="982" font-size="16" fill="#0c1219" font-weight="700" text-anchor="middle" letter-spacing="0">MoneroOcean</text>
+<text x="570.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">08:00</text>
+<text x="700.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">09:05</text>
+<text x="1080.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">12:15</text>
+<text x="1330.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="end" letter-spacing="0">14:20</text>
+<circle class="p" cx="1010.0" cy="956" r="9" fill="#35c77a"/>
+<circle cx="1010.0" cy="956" r="9" fill="#35c77a" stroke="#ffffff" stroke-width="2"/>
+<text x="1010.0" y="930" font-size="16" fill="#35c77a" font-weight="600" text-anchor="middle" letter-spacing="0">p2pool pays you 0.00044 XMR</text>
+<rect x="1380" y="896" width="616" height="148" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<text x="1404" y="924" font-size="17" fill="#f3f6fa" font-weight="700" text-anchor="start" letter-spacing="0">/history</text>
+<text x="1972" y="924" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="end" letter-spacing="0">payouts of both pools</text>
+<text x="1404" y="956" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">31.01. 11:40</text>
+<text x="1540" y="956" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">p2pool payout</text>
+<text x="1972" y="956" font-size="17" fill="#35c77a" font-weight="600" text-anchor="end" letter-spacing="0">0.00044 XMR</text>
+<text x="1404" y="988" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">31.01. 09:05</text>
+<text x="1540" y="988" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">On backup pool</text>
+<text x="1972" y="988" font-size="17" fill="#ffb020" font-weight="600" text-anchor="end" letter-spacing="0">3 h 10 min</text>
+<text x="1404" y="1020" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">25.01. 16:20</text>
+<text x="1540" y="1020" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Payout</text>
+<text x="1972" y="1020" font-size="17" fill="#35c77a" font-weight="600" text-anchor="end" letter-spacing="0">0.01012 XMR</text>
+<text x="1602" y="1020" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">from MoneroOcean</text>
+<path d="M62 1261H102" stroke="#4aa8ff" stroke-width="3" stroke-dasharray="none"/>
+<text x="114" y="1267" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Mining</text>
+<path d="M200 1261H240" stroke="#ff7a1a" stroke-width="3" stroke-dasharray="8 8"/>
+<text x="252" y="1267" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Checks and controls</text>
+<path d="M446 1261H486" stroke="#ff7a1a" stroke-width="3" stroke-dasharray="none"/>
+<text x="498" y="1267" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Messages</text>
+<rect x="60" y="1090" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="60" y="1112" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
+<g transform="translate(90,1128)" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 26C14 6 38 6 50 26C38 46 14 46 2 26z"/><circle cx="26" cy="26" r="8"/></g>
+<text x="166" y="1134" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">See</text>
+<text x="166" y="1166" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Hashrate, temperatures, node</text>
+<text x="166" y="1192" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">and expected earnings</text>
+<rect x="555" y="1090" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="555" y="1112" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
+<g transform="translate(585,1128)" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38V24a16 16 0 0 1 32 0V38l5 6H5zM20 50h12"/></g>
+<text x="661" y="1134" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Know</text>
+<text x="661" y="1166" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">A miner dropped out, the rig is</text>
+<text x="661" y="1192" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">too hot, the internet was down</text>
+<rect x="1050" y="1090" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="1050" y="1112" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
+<g transform="translate(1080,1128)" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M44 26a18 18 0 1 1-6-13.500M40 3v11H29"/><path d="M26 17v10"/></g>
+<text x="1156" y="1134" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Act</text>
+<text x="1156" y="1166" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Restart a program, install an</text>
+<text x="1156" y="1192" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">update or reboot the rig</text>
+<rect x="1545" y="1090" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="1545" y="1112" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
+<g transform="translate(1575,1128)" fill="none" stroke="#ff7a1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="26" r="21"/><path d="M26 13V26l9 6"/></g>
+<text x="1651" y="1134" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Look back</text>
+<text x="1651" y="1166" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Outages, hashrate and payouts</text>
+<text x="1651" y="1192" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">from MoneroOcean and p2pool</text>
+<text x="1040.0" y="1268" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="middle" letter-spacing="0">@moneroscope</text>
+<text x="2020" y="1266" font-size="14" fill="#7d8ca0" font-weight="400" text-anchor="end" letter-spacing="0">Example names and numbers</text>
 </svg>
