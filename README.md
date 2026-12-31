@@ -1,7 +1,7 @@
 # RigMon
 
 Telegram bot for monitoring and controlling a Monero mining rig: xmrig-proxy
-statistics, monerod node status, MoneroOcean payouts, miner up/down alerts,
+statistics, monerod node status, MoneroOcean and p2pool payouts, miner up/down alerts,
 software updates from GitHub, and power control.
 
 ![One PC runs xmrig-proxy, monerod, p2pool, xmrig and RigMon. Other miners only connect to it. It mines on MoneroOcean with p2pool as the backup, and RigMon reports to your phone through Telegram](docs/images/topology.svg)
@@ -90,7 +90,7 @@ since it cannot be accidentally copied along with the folder:
 | `/health` | What is wrong, if anything, then every check: Mining, Node, Computer, Security |
 | `/miners` | How many of the miners you `/watch` are online, which are offline, then a card for every online and offline miner. **Full wallets** sends the complete addresses to copy |
 | `/rig` | Hashrate, shares, CPU and VRM temperature, memory, disk, uptime, node status |
-| `/earnings` | Balance, expected income, and each miner's share at MoneroOcean |
+| `/earnings` | Balance and each miner's share at MoneroOcean, p2pool payouts, and expected income |
 | `/forecast` `/forecast 5.325` | Expected XMR per day, week, month and year; with an amount, how long it takes |
 | `/history` `/history 30` | Outages, hashrate per day and events of the last 7 days, or the last 30 by week |
 | `/live` `/live off` | A pinned status message that updates itself every minute |
@@ -151,8 +151,15 @@ and alerts you if either changes, because a hijacked proxy otherwise looks
 perfectly healthy. If the change was yours, press **I made this change**.
 Turn it off with `[WalletGuard] Enabled = False`.
 
-When MoneroOcean pays you, the bot sends a message with the amount in XMR and
-EUR. Turn it off with `[MoneroOcean] PayoutAlerts = False`.
+**Backup pool.** If xmrig-proxy has a second pool and moves to it, you get one
+message, *"🟠 Mining on the backup pool"*, which changes to *"🟢 MoneroOcean is
+back"* when the main pool answers again. `/rig` and `/live` show the pool in
+use, and `/history` how long you were on the backup. RigMon reads the pools from
+the proxy, so there is nothing to set up. Any pool works; the balance is
+available for MoneroOcean only.
+
+When MoneroOcean or your own p2pool pays you, the bot sends a message with the
+amount in XMR and EUR. Turn it off with `[MoneroOcean] PayoutAlerts = False`.
 
 **`/forecast`** works out what your hashrate earns: your 24-hour hashrate from
 xmrig-proxy, times seconds per day, divided by the network difficulty from
@@ -412,7 +419,8 @@ rigmon/
   services/            proxy_api, moneroocean, price, earnings,
                        updater, processes, sensors, temperature,
                        health, alerts, supervisor, forecast, payouts,
-                       heartbeat, poolguard, node, history, connectivity
+                       heartbeat, poolguard, node, history, connectivity,
+                       pools (the active one), p2pool
   bot/
     app.py             handler wiring and the command table
     guards.py          authorisation, message delivery, splitting
@@ -427,7 +435,7 @@ rigmon/
     handlers/          status, stats, admin, processes, updater,
                        watcher, alerts, settings, intervals,
                        diagnostics, supervisor, home, live, views, payouts,
-                       heartbeat, poolguard, history, reports
+                       heartbeat, poolguard, poolwatch, history, reports
 tests/                 no network, hardware or config needed
 tools/                 build_release.ps1
 ```

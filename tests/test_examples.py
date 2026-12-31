@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import re
 from pathlib import Path
@@ -81,3 +82,14 @@ def test_the_stop_file_example_matches_what_the_bot_derives(installed, tmp_path)
     config = tmp_path / "node.psd1"
     config.write_text(f"@{{\n{line}\n}}\n", encoding="utf-8")
     assert installed._stop_file(config, tmp_path) == Path(promised)
+
+
+def test_the_p2pool_log_is_found_without_a_setting(installed, tmp_path):
+    p2pool = installed.load().software["p2pool"]
+    assert installed._p2pool_log(None, None) is None
+    assert installed._p2pool_log("", p2pool) == p2pool.main_folder / "p2pool.log"
+    assert installed._p2pool_log('"D:\\x\\p2pool.log"', None) == Path("D:\\x\\p2pool.log")
+    script = tmp_path / "node.psd1"
+    script.write_text("@{ P2PoolDataDir = 'D:\\data' }", encoding="utf-8")
+    p2pool = dataclasses.replace(p2pool, launch_config=script)
+    assert installed._p2pool_log(None, p2pool) == Path("D:\\data") / "p2pool.log"

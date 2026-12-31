@@ -8,16 +8,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass
 
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from rigmon.bot import formatting, guards, keyboards
+from rigmon.bot import formatting, guards, historylog, keyboards
+from rigmon.bot.handlers import poolwatch
 from rigmon.bot.state import get_state
 from rigmon.services import earnings as earnings_service
 from rigmon.services import forecast as forecast_service
-from rigmon.services import moneroocean, price, proxy_api
+from rigmon.services import history, moneroocean, pools, price, proxy_api
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +45,13 @@ class _Sources:
 
 async def earnings_content(context: ContextTypes.DEFAULT_TYPE) -> list[str]:
     """Ready-to-send messages for /earnings."""
-    state = get_state(context)
-    settings = state.settings
-    sources, miners = await asyncio.gather(
-        _load(state), moneroocean.get_miner_hashrates(settings)
-    )
+    status = poolwatch.status_of(context.bot_data)
+    if status.has_moneroocean:
+        sources, miners = await asyncio.gather(
+            _load(context), moneroocean.get_miner_hashrates(get_state(context).settings)
+        )
+    else:
+        sources, miners = await _load(context), None
     return formatting.earnings_messages(
         sources.record,
         sources.rate,
@@ -60,7 +64,34 @@ async def earnings_content(context: ContextTypes.DEFAULT_TYPE) -> list[str]:
         },
         miners=miners,
         shares=moneroocean.shares(sources.raw),
+        no_balance=_no_balance(status),
+        p2pool=_p2pool_payouts(context, status),
     )
+
+
+def _no_balance(status: pools.PoolStatus) -> str:
+    """Why there is no balance, for a rig without MoneroOcean."""
+    if status.has_moneroocean:
+        return ""
+    others = [pool.name for pool in status.pools or () if pool.kind == pools.OTHER]
+    if others:
+        return f"Not available for {', '.join(others)}."
+    if pools.uses(status.pools, pools.P2POOL):
+        return "None: p2pool pays straight to your wallet."
+    return "xmrig-proxy has no enabled pool."
+
+
+def _p2pool_payouts(context, status: pools.PoolStatus) -> list[tuple[int, int, float]] | None:
+    """(days, number, XMR) per period. None when p2pool is not in use, or its
+    log cannot be read, which must not look like "no payouts"."""
+    log = historylog.get(context.bot_data)
+    if log.p2pool_height is None:
+        return None
+    now = time.time()
+    found = [(days, *history.paid_by_p2pool(log, days, now)) for days in (7, 30)]
+    if not pools.uses(status.pools, pools.P2POOL) and not found[-1][1]:
+        return None
+    return found
 
 
 def _basis(sources: _Sources) -> str:
@@ -95,7 +126,7 @@ FORECAST_USAGE = (
 
 async def forecast_content(context: ContextTypes.DEFAULT_TYPE, amount: float | None) -> str:
     """The /forecast message, with a target when there is an amount."""
-    sources = await _load(get_state(context))
+    sources = await _load(context)
     goal = None
     if sources.rate is not None and amount is not None:
         record = sources.record
@@ -130,13 +161,15 @@ async def forecast(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
 
-async def _load(state) -> _Sources:
+async def _load(context) -> _Sources:
     """Fetch it all at once and work out the best available rate."""
-    settings = state.settings
+    state = get_state(context)
+    # The wallet address is sent to MoneroOcean only if you mine there.
+    ask_pool = poolwatch.status_of(context.bot_data).has_moneroocean
     summary, node, raw, network, eur = await asyncio.gather(
         proxy_api.fetch_summary(state),
         proxy_api.fetch_node_info(state),
-        moneroocean.get_raw_stats(settings),
+        moneroocean.get_raw_stats(state.settings) if ask_pool else asyncio.sleep(0),
         moneroocean.get_network_stats(),
         price.get_monero_price_eur(),
     )
@@ -165,6 +198,7 @@ async def _load(state) -> _Sources:
         raw=raw,
         pool_hs=pool_hs,
         record=record,
+        ask_pool=ask_pool,
     )
     logger.info(
         "[forecast] %s; rate: %s",
@@ -182,7 +216,8 @@ async def _load(state) -> _Sources:
 
 
 def _describe_inputs(
-    *, summary, proxy_hs, node, node_difficulty, pool_difficulty, raw, pool_hs, record
+    *, summary, proxy_hs, node, node_difficulty, pool_difficulty, raw, pool_hs, record,
+    ask_pool=True,
 ) -> dict[str, str]:
     """What /forecast found and did not find, in words.
 
@@ -207,6 +242,8 @@ def _describe_inputs(
 
     if pool_hs:
         pool = f"{pool_hs / 1000:.2f} kH/s"
+    elif not ask_pool:
+        pool = "missing: only available for MoneroOcean"
     elif raw is None:
         pool = "missing: MoneroOcean did not answer for your wallet"
     else:

@@ -104,7 +104,7 @@ restarted. Stop it through `/proc` instead if you want it to stay down.
 | Key | Required | Description |
 |---|---|---|
 | `Miners` | no | Comma-separated worker names for the per-miner lines in `/earnings`. Empty shows totals only. |
-| `PayoutAlerts` | no (True) | Send a message when MoneroOcean pays you: the amount in XMR and EUR, the total paid, and the payout number. |
+| `PayoutAlerts` | no (True) | Send a message when MoneroOcean pays you: the amount in XMR and EUR, the total paid, and the payout number. Also switches the messages about p2pool payouts. |
 | `PayoutCheckSecs` | no (900) | How often to check for a payout. Minimum 300. |
 
 Payouts are detected from the wallet's total-paid figure, the same one
@@ -113,6 +113,36 @@ your payout history is not announced as one big payout. Several payments
 between two checks arrive as one message with their sum. A payout that
 arrives while the bot has been down for more than six hours is not
 announced, but `/earnings` still shows it.
+
+If xmrig-proxy has no MoneroOcean pool, the bot does not ask MoneroOcean about
+your wallet, and `/earnings` says that the balance is not available.
+
+### `[P2Pool]`
+
+| Key | Required | Description |
+|---|---|---|
+| `LogFile` | no | Full path of `p2pool.log`. Empty: the p2pool folder from the updater config, or `P2PoolDataDir` from the launch script's `.psd1` file. |
+
+p2pool pays straight to your wallet and writes every payout to its log. The bot
+reads them there, so your wallet address is not sent to a website. They appear in
+`/earnings` as **Paid by p2pool**. Payouts already in the log when the bot first
+reads it are listed but not announced.
+
+### Pools
+
+There is nothing to configure: the bot reads the pools from xmrig-proxy. The first
+enabled pool is the main one, the others are backups. To see which one is in use,
+the bot looks at the proxy's network connections, so it must run on the same PC.
+
+| Pool | Recognised by | Balance | Payouts |
+|---|---|---|---|
+| MoneroOcean | `moneroocean.stream` | yes | yes |
+| p2pool | an address on this PC, or port 3333 in your own network | none, it pays directly | yes, from its log |
+| Any other | | not available | no |
+
+Everything else, including `/forecast` and the backup pool alert, works with any
+pool. If the bot cannot tell which pool is in use, it shows none and does not alert.
+The alert is part of `[Alerts] Enabled`.
 
 ### `[Updater]`
 

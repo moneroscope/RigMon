@@ -243,6 +243,8 @@ class Settings:
     # Telegram message when MoneroOcean pays out, checked this often.
     payout_alerts: bool = True
     payout_check_secs: int = 900
+    # Where p2pool writes its payouts. None when there is no p2pool here.
+    p2pool_log: Path | None = None
     # External heartbeat (healthchecks.io, Uptime Kuma push, ...). Empty URL
     # turns it off. The URL is a secret: anyone holding it can fake pings.
     heartbeat_url: str = ""
@@ -298,9 +300,26 @@ _P2POOL_DATA_DIR = re.compile(
 
 
 def _stop_file(launch_config: Path, main_folder: Path) -> Path:
-    """Where the launch script looks for a stop request.
+    """Where the launch script looks for a stop request."""
+    return _p2pool_folder(launch_config, main_folder) / "stop.request"
 
-    That is its p2pool data folder, so read it from the script's own config.
+
+def _p2pool_log(configured: str | None, p2pool: SoftwarePaths | None) -> Path | None:
+    """p2pool writes its log to the folder it was started in."""
+    configured = (configured or "").strip().strip('"')
+    if configured:
+        return Path(configured)
+    if p2pool is None:
+        return None
+    folder = p2pool.main_folder
+    if p2pool.launch_config is not None:
+        folder = _p2pool_folder(p2pool.launch_config, folder)
+    return folder / "p2pool.log"
+
+
+def _p2pool_folder(launch_config: Path, main_folder: Path) -> Path:
+    """The launch script's p2pool data folder, from the script's own config.
+
     A second copy of the path in the updater config goes stale unnoticed, and
     then a stop request lands in a folder nobody watches.
     """
@@ -308,12 +327,11 @@ def _stop_file(launch_config: Path, main_folder: Path) -> Path:
         raw = launch_config.read_bytes()
     except OSError as exc:
         logger.warning("Could not read %s: %s", launch_config, exc)
-        return main_folder / "stop.request"
+        return main_folder
     wide = raw.startswith((b"\xff\xfe", b"\xfe\xff"))
     text = raw.decode("utf-16" if wide else "utf-8-sig", errors="replace").replace("\r\n", "\n")
     found = _P2POOL_DATA_DIR.search(_PSD1_COMMENTS.sub("", text))
-    folder = Path(found.group(1) or found.group(2)) if found else main_folder
-    return folder / "stop.request"
+    return Path(found.group(1) or found.group(2)) if found else main_folder
 
 
 def _software_paths(config_file: Path, name: str) -> SoftwarePaths | None:
@@ -610,6 +628,7 @@ def load() -> Settings:
         payout_check_secs=max(
             300, ini.read_int(MAIN_CONFIG, "MoneroOcean", "PayoutCheckSecs", 900)
         ),
+        p2pool_log=_p2pool_log(_get("P2Pool", "LogFile"), software.get("p2pool")),
         heartbeat_url=_heartbeat_url(),
         heartbeat_interval_secs=max(
             30, ini.read_int(MAIN_CONFIG, "Heartbeat", "IntervalSecs", 120)

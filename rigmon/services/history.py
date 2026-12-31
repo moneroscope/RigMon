@@ -41,6 +41,7 @@ SUMMARY_GRACE_SECS = 86_400
 KEY_RIG = "rig"
 KEY_INTERNET = "internet"
 KEY_PAYOUT = "payout"
+KEY_P2POOL_PAYOUT = "payout:p2pool"
 PREFIX_MINER = "miner:"
 PREFIX_RESTARTED = "restarted:"
 PREFIX_START_FAILED = "start-failed:"
@@ -74,6 +75,8 @@ class History:
     offline_since: float | None = None
     offline_checks: int = 0
     unreported: list[tuple[float, float]] = field(default_factory=list)
+    # The newest block p2pool's payouts were recorded for. None: never looked.
+    p2pool_height: int | None = None
 
     def beat(self, now: float) -> None:
         """Note that the bot is alive, and any gap since it last was."""
@@ -143,6 +146,7 @@ class History:
             "offline_since": self.offline_since,
             "offline_checks": self.offline_checks,
             "unreported": [list(item) for item in self.unreported],
+            "p2pool_height": self.p2pool_height,
         }
 
     @classmethod
@@ -176,6 +180,8 @@ class History:
             restored.last_reading = float(payload["last_reading"])
         if restored.offline_since is not None and isinstance(payload.get("offline_checks"), int):
             restored.offline_checks = payload["offline_checks"]
+        if isinstance(payload.get("p2pool_height"), int):
+            restored.p2pool_height = payload["p2pool_height"]
         unreported = payload.get("unreported")
         for raw in unreported if isinstance(unreported, list) else ():
             try:
@@ -291,6 +297,16 @@ def report(history: History, ongoing: list[Event], days: int, now: float) -> Rep
     )
 
 
+def paid_by_p2pool(history: History, days: int, now: float) -> tuple[int, float]:
+    """Number and sum of p2pool's payouts in the last ``days`` days."""
+    paid = [
+        item.value or 0.0
+        for item in history.events
+        if item.key == KEY_P2POOL_PAYOUT and item.start >= now - days * 86_400
+    ]
+    return len(paid), sum(paid)
+
+
 # --- The weekly summary ---------------------------------------------------------------
 
 
@@ -339,7 +355,7 @@ def weekly(history: History, ongoing: list[Event], now: float) -> Weekly:
     outages = merge_outages(
         [*history.events, *ongoing], _midnight(today - timedelta(days=6)), now
     )
-    paid = [item for item in found.events if item.key == KEY_PAYOUT]
+    paid = [item for item in found.events if item.key in (KEY_PAYOUT, KEY_P2POOL_PAYOUT)]
     return Weekly(
         first=found.rows[-1].first,
         last=today,

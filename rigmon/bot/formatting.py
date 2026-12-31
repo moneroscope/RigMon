@@ -427,12 +427,14 @@ def live_status(
     unpaid_xmr: float | None,
     price_eur: float | None,
     now: float | None = None,
+    pools=None,
 ) -> str:
     """The pinned live status: everything important, small enough to glance at.
 
     The dot is red when nothing is mining or the proxy cannot be reached,
     orange when something needs a look (a rig offline in the last 24 hours,
-    the node not synced or unreachable), and green otherwise.
+    the node not synced or unreachable, mining on a backup pool), and green
+    otherwise.
     """
     import time
 
@@ -448,7 +450,12 @@ def live_status(
         dot = constants.GREEN_CIRCLE
         if not up:
             dot = constants.RED_CIRCLE
-        elif down or node is None or node.synchronized is False:
+        elif (
+            down
+            or node is None
+            or node.synchronized is False
+            or (pools is not None and pools.on_backup)
+        ):
             dot = constants.ORANGE_CIRCLE
         first = verdict(dot, fleet_counts(len(up), len(down), summary.hashrate_10m))
 
@@ -460,6 +467,8 @@ def live_status(
         names.append(f"+{len(down) - len(names)} more")
     rows = [("" if index else "Offline", name) for index, name in enumerate(names)]
 
+    if summary is not None:
+        rows += _pool_row(pools)
     rows.append(("CPU", temperature_badge(cpu_c)))
     if vrm_c is not None:
         rows.append(("VRM", vrm_badge(vrm_c)))
@@ -561,6 +570,37 @@ def forecast_message(
     return "\n\n".join(blocks)
 
 
+def backup_pool(main: str, now: str) -> str:
+    """The alert while xmrig-proxy mines on a backup pool."""
+    return (
+        f"{verdict(constants.ORANGE_CIRCLE, 'Mining on the backup pool')}\n"
+        f"{esc(main)} is not answering. Now mining on {esc(now)}."
+    )
+
+
+def main_pool_back(main: str) -> str:
+    return verdict(constants.GREEN_CIRCLE, f"{main} is back")
+
+
+def _pool_row(pools) -> list[tuple[str, str]]:
+    """The pool being mined on; no row when that is not known."""
+    if pools is None or pools.current is None:
+        return []
+    if pools.on_backup:
+        return [("Pool", f"{pools.current.name} (backup) {constants.ORANGE_CIRCLE}")]
+    return [("Pool", f"{pools.current.name} {constants.GREEN_CIRCLE}")]
+
+
+def p2pool_payout_message(amount_xmr: float, count: int, price_eur: float | None) -> str:
+    """The notification sent when p2pool found a block and paid you."""
+    message = (
+        f"{constants.MONEY_BAG} <b>Payout received: {esc(_with_eur(amount_xmr, price_eur))}</b>"
+    )
+    if count > 1:
+        message += field("Payments in this period", count)
+    return f"{message}\nFrom p2pool, straight to your wallet."
+
+
 def payout_message(payout, price_eur: float | None) -> str:
     """The notification sent when MoneroOcean pays out."""
     amount = _with_eur(payout.amount_xmr, price_eur)
@@ -587,6 +627,7 @@ def rig_verdict(
     *,
     show_node: bool = True,
     show_rig: bool = True,
+    on_backup: bool = False,
 ) -> str:
     """'🟢 Node synced · 18.40 kH/s · CPU 57.6 °C', or the worst problem first."""
     dot = constants.GREEN_CIRCLE
@@ -614,6 +655,9 @@ def rig_verdict(
             problems.append("xmrig-proxy is not answering")
         else:
             fine.append(f"{summary.hashrate_10m:.2f} kH/s")
+            if on_backup:
+                worse(constants.ORANGE_CIRCLE)
+                problems.append("mining on the backup pool")
         if cpu_temp is not None:
             reading = f"CPU {cpu_temp} {constants.CELSIUS}"
             if cpu_temp > constants.CPU_TEMP_WARN_MAX:
@@ -682,6 +726,15 @@ def _pool_blocks(
 POOL_DOWN = "MoneroOcean is not answering"
 
 
+def _p2pool_payouts(periods: list[tuple[int, int, float]], price_eur: float | None) -> str:
+    """p2pool's payouts: (days, number, XMR) for each period."""
+    rows = [
+        (f"{days} days", f"{count} · {_amount(xmr, price_eur)}" if count else "none")
+        for days, count, xmr in periods
+    ]
+    return section("Paid by p2pool", rows)
+
+
 def earnings_messages(
     record,
     rate,
@@ -691,13 +744,24 @@ def earnings_messages(
     missing: dict[str, str] | None = None,
     miners: list[tuple[str, float | None]] | None = None,
     shares: tuple[int, int] | None = None,
+    no_balance: str = "",
+    p2pool=None,
 ) -> list[str]:
     """/earnings: balance, expected income and the miners at the pool.
+
+    ``no_balance`` says why there is no balance to show, for a rig that does
+    not use MoneroOcean. ``p2pool`` holds its payouts, None when not in use.
 
     ``rate`` is the one /forecast uses, so the two always agree. ``missing``
     says what was not available when there is none.
     """
-    if record is None:
+    if no_balance:
+        if rate is None:
+            top = verdict(constants.ORANGE_CIRCLE, "Income cannot be estimated right now")
+        else:
+            top = verdict(constants.GREEN_CIRCLE, f"Expected {_xmr(rate.daily_xmr)} per day")
+        blocks = [Block(top), Block(f"<b>Balance</b>\n{esc(no_balance)}")]
+    elif record is None:
         blocks = [Block(verdict(constants.RED_CIRCLE, POOL_DOWN))]
     else:
         text = f"Unpaid {_xmr(record.due_xmr)}"
@@ -716,6 +780,9 @@ def earnings_messages(
                 f"\n{count:,} payout{'s' if count != 1 else ''}"
             ),
         ]
+
+    if p2pool is not None:
+        blocks.append(Block(_p2pool_payouts(p2pool, price_eur)))
 
     income = "<b>Expected income</b>\n"
     if rate is None:
@@ -873,7 +940,7 @@ def thresholds(config) -> str:
     return f"{title('Alert thresholds')}\n<pre>{esc(chr(10).join(lines))}</pre>"
 
 
-def _hashrate_block(summary: RigSummary | None) -> Block:
+def _hashrate_block(summary: RigSummary | None, pools=None) -> Block:
     if summary is None:
         return Block(f"<b>Hashrate</b>\n{esc(constants.ERROR_CONNECTION)}")
     rates = [
@@ -889,7 +956,7 @@ def _hashrate_block(summary: RigSummary | None) -> Block:
         shares += f" · {summary.expired:,} expired"
     return Block(
         "<b>Hashrate</b>\n"
-        + _rows([(label, f"{rate:>{width}} kH/s") for label, rate in rates])
+        + _rows(_pool_row(pools) + [(label, f"{rate:>{width}} kH/s") for label, rate in rates])
         + f"\nMiners: {summary.miners_now} active · {summary.miners_max} peak\n{shares}"
     )
 
@@ -944,11 +1011,23 @@ def rig_messages(
     has_vrm: bool = False,
     show_node: bool = True,
     show_rig: bool = True,
+    pools=None,
 ) -> list[str]:
     """/rig, and its node part (/n) or rig part (/s) alone."""
-    blocks = [Block(rig_verdict(info, summary, cpu_temp, show_node=show_node, show_rig=show_rig))]
+    blocks = [
+        Block(
+            rig_verdict(
+                info,
+                summary,
+                cpu_temp,
+                show_node=show_node,
+                show_rig=show_rig,
+                on_backup=pools is not None and pools.on_backup,
+            )
+        )
+    ]
     if show_rig:
-        blocks.append(_hashrate_block(summary))
+        blocks.append(_hashrate_block(summary, pools))
         blocks.append(
             _computer_block(
                 summary,
@@ -1160,6 +1239,8 @@ EVENT_LABELS = {
     "vrm": "VRM too hot",
     "cpu-sensor": "No CPU sensor",
     "pools": "Pool changed",
+    "backup-pool": "On backup pool",
+    history.KEY_P2POOL_PAYOUT: "p2pool payout",
 }
 NAMED_EVENTS = {
     history.PREFIX_MINER: "offline",

@@ -78,10 +78,17 @@ VrmSensorNames =
 ; one line per rig to /earnings. Empty: totals only.
 ; Example: rig-a, rig-b
 Miners =
-; True: a message when MoneroOcean pays you.
+; True: a message when MoneroOcean or p2pool pays you.
 PayoutAlerts = True
 ; Seconds between payout checks. Minimum 300.
 PayoutCheckSecs = 900
+
+[P2Pool]
+; Full path of p2pool.log, where p2pool writes its payouts. Leave it empty in
+; most cases: the bot looks in the p2pool folder of the updater config, or in
+; P2PoolDataDir of your launch script's .psd1 file.
+; Example: D:\MONERO\p2pool-data\p2pool.log
+LogFile =
 
 [Updater]
 ; True: /updater refuses a download that has no published checksum. Set False

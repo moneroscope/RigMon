@@ -27,6 +27,7 @@ from telegram.ext import ContextTypes
 from rigmon import constants
 from rigmon import settings as settings_module
 from rigmon.bot import formatting, guards, jobs, keyboards
+from rigmon.bot.handlers import poolwatch
 from rigmon.bot.state import STATE_KEY
 from rigmon.infra import ini
 from rigmon.services import earnings, moneroocean, price, proxy_api, temperature
@@ -85,12 +86,14 @@ async def _pool_data(context, settings) -> tuple[float | None, float | None]:
         POOL_CACHE_KEY, {"at": 0.0, "unpaid": None, "price": None}
     )
     if time.time() - cache["at"] >= POOL_CACHE_SECS:
+        ask_pool = poolwatch.status_of(context.bot_data).has_moneroocean
         raw, eur = await asyncio.gather(
-            moneroocean.get_raw_stats(settings), price.get_monero_price_eur()
+            moneroocean.get_raw_stats(settings) if ask_pool else asyncio.sleep(0),
+            price.get_monero_price_eur(),
         )
         record = earnings.compute(raw, eur)
-        if record is not None:
-            cache["unpaid"] = record.due_xmr
+        if record is not None or not ask_pool:
+            cache["unpaid"] = record.due_xmr if record is not None else None
         if eur is not None:
             cache["price"] = eur
         cache["at"] = time.time()
@@ -117,6 +120,7 @@ async def content(context: ContextTypes.DEFAULT_TYPE) -> str:
         vrm_c=temps.vrm_celsius,
         unpaid_xmr=unpaid,
         price_eur=eur,
+        pools=poolwatch.status_of(context.bot_data),
     )
     return f"{body}\n\n{formatting.updated_line()} · {formatting.every(interval_secs())}"
 

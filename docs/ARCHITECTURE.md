@@ -94,7 +94,7 @@ on every boot rather than from a stale pickle.
 ## Concurrency
 
 One event loop. Recurring jobs on PTB's `JobQueue`: the watcher, the alarm
-check, the payout check, the live status and, when configured, the wallet guard,
+check, the payout check, the active pool, the live status and, when configured, the wallet guard,
 the auto-restart supervisor and the heartbeat. All take their settings from `bot/jobs.py`. No
 threads of our own.
 
@@ -171,6 +171,11 @@ with `to_dict`/`from_dict` entries so it survives restarts, and a call in
 `Check` with its section, a short `detail` for the list and, unless it is OK, a
 `problem` sentence for the top. Set `informational=True` if it should be visible but
 not affect the overall verdict, as VRM temperature is.
+
+**A new pool:** a module in `services/` for the figures only that pool can give, as
+`moneroocean.py` and `p2pool.py` are, and its address in `identify()` in
+`services/pools.py`. Handlers ask `poolwatch.status_of(bot_data)` which pools are in
+use, and never contact a pool that is not.
 
 **A new sensor type:** a scoring ladder in `services/sensors.py` following the
 CPU and VRM ones. Match on meaning, never on a product name.

@@ -37,6 +37,7 @@ from rigmon.bot.handlers import intervals as interval_handlers
 from rigmon.bot.handlers import live as live_handlers
 from rigmon.bot.handlers import payouts as payout_handlers
 from rigmon.bot.handlers import poolguard as poolguard_handlers
+from rigmon.bot.handlers import poolwatch as poolwatch_handlers
 from rigmon.bot.handlers import processes as proc_handlers
 from rigmon.bot.handlers import reports as report_handlers
 from rigmon.bot.handlers import settings as settings_handlers
@@ -179,6 +180,7 @@ def build(settings: Settings) -> Application:
     live_handlers.schedule(application)
     heartbeat_handlers.schedule(application)
     poolguard_handlers.schedule(application)
+    poolwatch_handlers.schedule(application)
     history_handlers.schedule(application)
     report_handlers.schedule(application)
     return application

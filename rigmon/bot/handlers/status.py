@@ -20,7 +20,7 @@ from telegram import InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from rigmon.bot import formatting, guards, keyboards
-from rigmon.bot.handlers import watcher
+from rigmon.bot.handlers import poolwatch, watcher
 from rigmon.bot.state import get_state
 from rigmon.services import proxy_api, temperature
 
@@ -170,6 +170,7 @@ async def rig_content(context: ContextTypes.DEFAULT_TYPE, view: str) -> list[str
         has_vrm=temps.vrm is not None,
         show_node=show_node,
         show_rig=show_rig,
+        pools=poolwatch.status_of(context.bot_data),
     )
 
 
