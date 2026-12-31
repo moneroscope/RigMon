@@ -16,6 +16,7 @@ the environment first — use that for secrets.
 | `Environment` | `RIGMON_ENV` | yes | `PROD` or `DEV`. Selects which token, bearer token and updater paths apply. |
 | `Wallet` | `RIGMON_WALLET` | yes | Monero address, used for MoneroOcean lookups. |
 | `TelegramId` | `RIGMON_TELEGRAM_ID` | yes | Numeric Telegram user ID. Only this account can use the bot. |
+| `TimeFormat` | | no (12) | `12`: messages show *2:20 PM* and *Jan 31*. `24`: *14:20* and *31.01.* The log always uses 24 hours. |
 
 ### `[TelegramConfig]`
 
@@ -206,7 +207,7 @@ That works at once; a change in the file needs a restart.
 | `InternetAlerts` | no (True) | After an internet outage of about 3 minutes or longer, a silent message says how long the connection was down, and `/history` lists it. `False` stops the check. |
 | `WeeklySummary` | no (True) | Send a silent summary of the last 7 days: average hashrate and the change from the week before, best and lowest day, outages, payouts and automatic restarts. |
 | `WeeklySummaryDay` | no (Sunday) | A weekday in English, in full or as three letters. |
-| `WeeklySummaryTime` | no (18:00) | `HH:MM`, 24 hours, on the rig's clock. |
+| `WeeklySummaryTime` | no (18:00) | `HH:MM`, always in 24 hours, on the rig's clock. `18:00` is 6 PM. |
 
 Once a minute the bot opens a connection to Telegram, and if that fails to
 MoneroOcean and GitHub. Only when none of them can be reached is the internet

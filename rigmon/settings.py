@@ -258,6 +258,8 @@ class Settings:
     weekly_summary: bool = True
     weekly_day: int = 6  # Monday is 0.
     weekly_time: tuple[int, int] = (18, 0)
+    # How messages show times: "2:20 PM" and "Jan 31", or "14:20" and "31.01.".
+    twelve_hour: bool = True
 
     @property
     def localhost_url(self) -> str:
@@ -644,6 +646,7 @@ def load() -> Settings:
         weekly_summary=ini.read_bool(MAIN_CONFIG, "Reports", "WeeklySummary", True),
         weekly_day=_weekday(_get("Reports", "WeeklySummaryDay")),
         weekly_time=_time_of_day(_get("Reports", "WeeklySummaryTime")),
+        twelve_hour=(_get("MainConfig", "TimeFormat") or "12").strip() != "24",
     )
 
 

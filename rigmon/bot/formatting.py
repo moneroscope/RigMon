@@ -25,6 +25,7 @@ from datetime import datetime
 from html import escape
 
 from rigmon import constants
+from rigmon.bot import clock
 from rigmon.domain.models import Miner, NodeInfo, RigSummary, WorkerStats
 from rigmon.services import history
 from rigmon.settings import WEEKDAYS as WEEKDAY_NAMES
@@ -45,14 +46,14 @@ def field(label: str, value: object) -> str:
 
 
 def updated_line(moment: datetime | None = None) -> str:
-    """'Updated HH:MM:SS' in the rig's local time.
+    """'Updated 2:20:05 PM' in the rig's local time.
 
     Shown under refreshable views. It tells you how fresh the numbers are, and
     it guarantees a refresh always changes the text: Telegram rejects an edit
     that changes nothing.
     """
     moment = moment or datetime.now()
-    return f"<i>Updated {moment.strftime('%H:%M:%S')}</i>"
+    return f"<i>Updated {clock.time_of(moment, seconds=True)}</i>"
 
 
 # Opening tags of every HTML element Telegram turns into a formatting entity.
@@ -1273,9 +1274,9 @@ def _history_table(report: history.Report) -> str:
         if daily:
             label = f"{WEEKDAYS[row.first.weekday()]} {row.first:%d}"
         elif row.first == row.last:
-            label = f"{row.first:%d.%m.}"
+            label = clock.day(row.first)
         else:
-            label = f"{row.first:%d.%m.}–{row.last:%d.%m.}"
+            label = f"{clock.day(row.first)}–{clock.day(row.last)}"
         khs = "–" if row.khs is None else f"{row.khs:.2f}"
         outage = short_duration(row.outage_secs) if row.outage_secs > 0 else "–"
         lines.append((label, khs, outage))
@@ -1289,13 +1290,15 @@ def _event_list(events: list[history.Event]) -> str:
     if not events:
         return f"{title('Events')}\nNone."
     shown = [
-        (datetime.fromtimestamp(item.start), _event_label(item.key), _event_value(item))
+        (clock.day_and_time(datetime.fromtimestamp(item.start)), _event_label(item.key), _event_value(item))
         for item in events[:HISTORY_MAX_EVENTS]
     ]
+    # Single spaces between the columns: a line has to fit on a phone.
+    times = max(len(moment) for moment, _, _ in shown)
     width = max(len(label) for _, label, _ in shown)
     values = max(len(value) for _, _, value in shown)
     lines = (
-        f"{moment:%d.%m. %H:%M}  {label:<{width}}  {value:>{values}}".rstrip()
+        f"{moment:<{times}} {label:<{width}} {value:>{values}}".rstrip()
         for moment, label, value in shown
     )
     text = f"{title('Events')}\n<pre>{esc(chr(10).join(lines))}</pre>"
@@ -1315,7 +1318,7 @@ def history_message(report: history.Report) -> str:
         dot, summary = constants.GREEN_CIRCLE, "no outages"
     blocks = [verdict(dot, f"{period}: {summary}"), _history_table(report), _event_list(report.events)]
     if report.since is not None:
-        blocks.append(f"<i>Recorded since {report.since:%d.%m.}</i>")
+        blocks.append(f"<i>Recorded since {clock.day(report.since)}</i>")
     blocks.append(updated_line())
     return "\n\n".join(blocks)
 
@@ -1357,14 +1360,14 @@ def weekly_message(week: history.Weekly) -> str:
     if week.previous_khs and week.khs is not None:
         note = f"In brackets: compared with the week before. {note}"
     return (
-        f"{verdict(dot, f'Week {week.first:%d.%m.}–{week.last:%d.%m.}')}\n"
+        f"{verdict(dot, f'Week {clock.day(week.first)}–{clock.day(week.last)}')}\n"
         f"{_rows(rows)}\n<i>{note}</i>"
     )
 
 
 def reports_message(*, internet: bool, weekly: bool, day: int, at: tuple[int, int]) -> str:
     """/settings, Reports."""
-    when = f"{WEEKDAY_NAMES[day]} {at[0]:02d}:{at[1]:02d}" if weekly else "off"
+    when = f"{WEEKDAY_NAMES[day]} {clock.clock(*at)}" if weekly else "off"
     rows = [("Internet outages", "on" if internet else "off"), ("Weekly summary", when)]
     return (
         f"{section('Reports', rows, 18)}\n"

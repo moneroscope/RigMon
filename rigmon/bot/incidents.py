@@ -20,8 +20,9 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 
-from rigmon.bot import formatting, guards, historylog
+from rigmon.bot import clock, formatting, guards, historylog
 from rigmon.services import history
 
 INCIDENTS_KEY = "incidents"
@@ -105,11 +106,11 @@ def discard_group(bot_data: dict, prefix: str) -> None:
 
 
 def period(start: float, end: float) -> str:
-    """'4 min · 03:12-03:16', with dates when it crossed midnight."""
-    first, last = time.localtime(start), time.localtime(end)
-    pattern = "%H:%M" if first[:3] == last[:3] else "%d.%m. %H:%M"
+    """'4 min · 3:12 AM-3:16 AM', with dates when it crossed midnight."""
+    first, last = datetime.fromtimestamp(start), datetime.fromtimestamp(end)
+    show = clock.time_of if first.date() == last.date() else clock.day_and_time
     span = formatting.short_duration(end - start)
-    return f"{span} · {time.strftime(pattern, first)}\u2013{time.strftime(pattern, last)}"
+    return f"{span} · {show(first)}\u2013{show(last)}"
 
 
 async def raise_alert(

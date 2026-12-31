@@ -180,10 +180,10 @@ def test_the_whole_message():
     ) in text
     assert (
         "<b>Events</b>\n<pre>"
-        "31.12. 10:25  Rig offline       1 h 16 min\n"
-        "30.12. 21:10  Payout           0.10234 XMR\n"
-        "29.12. 14:02  rig-d offline         12 min\n"
-        "29.12. 14:01  xmrig restarted</pre>"
+        "Dec 31 10:25 AM Rig offline      1 h 16 min\n"
+        "Dec 30 9:10 PM  Payout          0.10234 XMR\n"
+        "Dec 29 2:02 PM  rig-d offline        12 min\n"
+        "Dec 29 2:01 PM  xmrig restarted</pre>"
     ) in text
     assert "Recorded since" not in text
 
@@ -191,7 +191,7 @@ def test_the_whole_message():
 def test_nothing_happened():
     text = formatting.history_message(history.report(History(since=at(1)), [], 30, NOW))
     assert text.startswith(f"{constants.GREEN_CIRCLE} <b>30 days: no outages</b>")
-    assert "<b>Per week</b>" in text and "28.12.–31.12." in text
+    assert "<b>Per week</b>" in text and "Dec 28–Dec 31" in text
     assert "<b>Events</b>\nNone." in text
 
 
@@ -199,7 +199,7 @@ def test_an_ongoing_outage_is_red():
     found = history.report(History(since=at(31)), [Event("proxy", NOW - 60)], 7, NOW)
     text = formatting.history_message(found)
     assert text.startswith(f"{constants.RED_CIRCLE} <b>7 days: 1 outage · 1 min</b>")
-    assert "Proxy offline  ongoing" in text and "Recorded since 31.12." in text
+    assert "Proxy offline ongoing" in text and "Recorded since Dec 31" in text
 
 
 def test_many_events_with_long_unsafe_names_fit_one_message():

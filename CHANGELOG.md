@@ -2,6 +2,22 @@
 
 Versions are `MAJOR.MINOR.PATCH`.
 
+## 6.1.0
+
+- **Backup pool.** When xmrig-proxy moves to its next pool, you get one message,
+  which changes when the main pool is back. `/rig` and `/live` show the pool in
+  use, and `/history` how long you were on the backup. The pools are read from the
+  proxy, so there is nothing to set up.
+- **p2pool payouts**, read from its log: a message for each, and a list of their
+  own in `/earnings`.
+- **Any other pool works too.** Its balance is shown as not available. The wallet
+  address is sent to MoneroOcean only if MoneroOcean is one of your pools.
+- **AM/PM times.** Messages now show *2:20 PM* and *Jan 31*. For *14:20* and
+  *31.01.* set `[MainConfig] TimeFormat = 24`.
+- New in the README: a picture of the whole setup, and a short **Get started**.
+
+No setting has to be changed when updating from 6.0.0.
+
 ## 6.0.0
 
 The stable release of everything built during 5.x. The program is the same as

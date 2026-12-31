@@ -432,7 +432,7 @@ def test_updated_line_shows_the_time():
     from rigmon.bot import formatting
 
     line = formatting.updated_line(datetime(2026, 11, 8, 9, 5, 7))
-    assert line == "<i>Updated 09:05:07</i>"
+    assert line == "<i>Updated 9:05:07 AM</i>"
 
 
 # --- Keyboards reachable from every rendered menu ---------------------------

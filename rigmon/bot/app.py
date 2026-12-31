@@ -27,7 +27,7 @@ from telegram.ext import (
 )
 
 from rigmon import constants, version
-from rigmon.bot import guards, jobs, keyboards
+from rigmon.bot import clock, guards, jobs, keyboards
 from rigmon.bot.handlers import admin, diagnostics, stats, status
 from rigmon.bot.handlers import alerts as alert_handlers
 from rigmon.bot.handlers import heartbeat as heartbeat_handlers
@@ -109,6 +109,7 @@ def build(settings: Settings) -> Application:
     """Construct the application with all handlers registered."""
     application = ApplicationBuilder().token(settings.telegram_token).build()
 
+    clock.use(twelve_hour=settings.twelve_hour)
     sensors.configure(
         settings.sensor_library_folder, auto_unblock=settings.auto_unblock_sensor_dlls
     )
@@ -242,7 +243,7 @@ async def _post_init(application: Application) -> None:
     if settings.environment == "PROD":
         text = (
             f"{constants.GREEN_CIRCLE} RigMon v{version.__version__} up at "
-            f"{datetime.now():%H:%M}"
+            f"{clock.time_of(datetime.now())}"
         )
         if reading is not None:
             text += f"\nCPU: {reading.celsius}{constants.CELSIUS}"

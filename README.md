@@ -6,6 +6,47 @@ software updates from GitHub, and power control.
 
 ![One PC runs xmrig-proxy, monerod, p2pool, xmrig and RigMon. Other miners only connect to it. It mines on MoneroOcean with p2pool as the backup, and RigMon reports to your phone through Telegram](docs/images/topology.svg)
 
+## Get started
+
+You need Windows, Python 3.10 or newer, and xmrig-proxy already mining on this PC.
+
+1. **Create your bot.** In Telegram, send `/newbot` to
+   [@BotFather](https://t.me/BotFather) and copy the token. Send any message to
+   [@userinfobot](https://t.me/userinfobot) to see your user ID.
+2. **Let RigMon read the proxy.** In xmrig-proxy's `config.json`, set the `http`
+   section, with a long random password of your own as the `access-token`, and
+   restart the proxy:
+
+   ```json
+   "http": {
+       "enabled": true,
+       "host": "127.0.0.1",
+       "port": 15666,
+       "access-token": "your-own-long-password",
+       "restricted": false
+   }
+   ```
+
+3. **Download RigMon** with `git clone`, or unzip a release, for example into
+   `C:\XMR\rigmon`.
+4. **Fill in five settings.** Copy `config.ini.example` to `config.ini` and enter:
+
+   | Setting | Value |
+   |---|---|
+   | `Wallet` | Your Monero address |
+   | `TelegramId` | Your user ID from step 1 |
+   | `TokenPROD` | The bot token from step 1 |
+   | `MainNodeURL` | `http://127.0.0.1` |
+   | `BearerTokenPROD` | The `access-token` from step 2 |
+
+5. **Check and start.** Run `check.bat`. When it shows no `FAIL`, run `runTgBot.bat`
+   as administrator and send `/start` to your bot.
+
+Then try `/miners`, and `/watch NAME` to be told when a miner stops.
+
+Optional, later: [temperatures](#cpu-temperature), your own node and p2pool, and
+updates of the mining programs. [Install](#install) has the details.
+
 ## Documentation
 
 | Document | Covers |
@@ -135,7 +176,7 @@ monitor through `/watch`: *"🟢 Online: 3 · 15.00 kH/s"* and, if any are off,
 *"🔴 Offline: 1 · rig-d"*. If you monitor none, every rig is counted.
 Miners you do not monitor are listed too, marked with `*`.
 
-**Same buttons everywhere.** Status screens end with an **Updated HH:MM:SS**
+**Same buttons everywhere.** Status screens end with an **Updated 2:20:05 PM**
 line, **Refresh** and **Home**. Submenus have **Back**, and **Cancel** appears
 only where a button would change something. Refresh updates the same message instead of adding another
 to the chat. If the new content no longer fits in one message, it is sent
@@ -185,7 +226,7 @@ and **Abort** always work.
 ## Alarms
 
 A sound means a problem. When the problem ends, the alert itself changes to the
-outcome, such as *"rig-a recovered, 4 min · 03:12–03:16"*, without a sound or a
+outcome, such as *"rig-a recovered, 4 min · 3:12 AM–3:16 AM"*, without a sound or a
 second message. Payouts and other routine news arrive silently too.
 
 Two run on a timer, configured under `[Alerts]`:
@@ -425,6 +466,7 @@ rigmon/
     app.py             handler wiring and the command table
     guards.py          authorisation, message delivery, splitting
     formatting.py      all HTML construction
+    clock.py           how times and dates are written
     keyboards.py       inline keyboards
     maintenance.py     the lock and quiet window around disruptive actions
     jobs.py            settings shared by every scheduled job

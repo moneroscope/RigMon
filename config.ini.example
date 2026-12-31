@@ -26,6 +26,10 @@ Wallet =
 ; @userinfobot shows it. Only this account can use RigMon.
 ; Env: RIGMON_TELEGRAM_ID
 TelegramId =
+; How the bot writes times and dates:
+;   12   2:20 PM, Jan 31
+;   24   14:20, 31.01.
+TimeFormat = 12
 
 [TelegramConfig]
 ; REQUIRED for PROD. The token @BotFather gave you when you created the bot.

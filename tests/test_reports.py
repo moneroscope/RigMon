@@ -223,7 +223,7 @@ def _weeks() -> History:
 def test_the_whole_summary():
     text = formatting.weekly_message(history.weekly(_weeks(), [], SUNDAY))
     assert text == (
-        f"{constants.ORANGE_CIRCLE} <b>Week 21.12.–27.12.</b>\n"
+        f"{constants.ORANGE_CIRCLE} <b>Week Dec 21–Dec 27</b>\n"
         "<pre>"
         "Hashrate  18.29 kH/s (+2 %)\n"
         "Best      18.50 kH/s on Mon\n"
@@ -239,7 +239,7 @@ def test_the_whole_summary():
 
 def test_a_quiet_first_day():
     text = formatting.weekly_message(history.weekly(History(since=SUNDAY - 60), [], SUNDAY))
-    assert text.startswith(f"{constants.GREEN_CIRCLE} <b>Week 27.12.–27.12.</b>")
+    assert text.startswith(f"{constants.GREEN_CIRCLE} <b>Week Dec 27–Dec 27</b>")
     assert "Hashrate  not recorded\nOutages   none\nPayouts   none</pre>" in text
     assert "compared" not in text
 
@@ -259,7 +259,7 @@ def _saved(key: str) -> str | None:
 
 async def test_the_menu_shows_the_current_state(context):
     query = await _press(context, "set:reports")
-    assert "Internet outages  on\nWeekly summary    Sunday 18:00" in query.last
+    assert "Internet outages  on\nWeekly summary    Sunday 6:00 PM" in query.last
     labels = query.labels()
     assert "Turn internet outages off" in labels and "Turn weekly summary off" in labels
     assert f"{constants.BULLET} Sun" in labels and "Mon" in labels
@@ -282,7 +282,7 @@ async def test_switches_work_at_once_and_are_saved(context):
 async def test_choosing_a_day_never_sends_one_at_once(context, internet):
     historylog.get(context.bot_data).last_summary = 1.0
     query = await _press(context, "set:rep:day:0")
-    assert "Monday 18:00" in query.last
+    assert "Monday 6:00 PM" in query.last
     assert _saved("WeeklySummaryDay") == "Monday"
     assert historylog.get(context.bot_data).last_summary == pytest.approx(time.time(), abs=5)
     await reports.tick(context)
