@@ -148,10 +148,10 @@
 </g>
 <text x="1448" y="532" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Updated</text>
 <g class="o">
-<text x="1662" y="532" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">14:20:05</text>
+<text x="1662" y="532" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">2:20:05 PM</text>
 </g>
 <g class="b">
-<text x="1662" y="532" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">14:21:12</text>
+<text x="1662" y="532" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">2:21:12 PM</text>
 </g>
 <rect class="k" x="1446" y="546" width="106" height="34" rx="8" fill="#33465b"/>
 <text x="1499.0" y="568.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Refresh</text>
@@ -242,7 +242,7 @@
 <g class="n">
 <circle cx="1774" cy="778" r="7" fill="#35c77a"/>
 <text x="1790" y="784" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">MoneroOcean is back</text>
-<text x="1768" y="808" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">3 h 10 min · 09:05–12:15</text>
+<text x="1768" y="808" font-size="14" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">3 h 10 min · 9:05 AM–12:15 PM</text>
 </g><g class="x">
 <circle cx="1774" cy="778" r="7" fill="#ffb020"/>
 <text x="1790" y="784" font-size="15" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Mining on the backup pool</text>
@@ -272,26 +272,27 @@
 <text x="890.0" y="982" font-size="16" fill="#0c1219" font-weight="700" text-anchor="middle" letter-spacing="0">p2pool · backup pool</text>
 <rect x="1082.0" y="956" width="246.0" height="40" rx="10" fill="#4aa8ff"/>
 <text x="1205.0" y="982" font-size="16" fill="#0c1219" font-weight="700" text-anchor="middle" letter-spacing="0">MoneroOcean</text>
-<text x="570.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">08:00</text>
-<text x="700.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">09:05</text>
-<text x="1080.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">12:15</text>
-<text x="1330.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="end" letter-spacing="0">14:20</text>
+<text x="570.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">8:00 AM</text>
+<text x="700.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">9:05 AM</text>
+<text x="1080.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">12:15 PM</text>
+<text x="1330.0" y="1024" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="end" letter-spacing="0">2:20 PM</text>
 <circle class="p" cx="1010.0" cy="956" r="9" fill="#35c77a"/>
 <circle cx="1010.0" cy="956" r="9" fill="#35c77a" stroke="#ffffff" stroke-width="2"/>
+<text x="572.0" y="930" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Saturday, January 31</text>
 <text x="1010.0" y="930" font-size="16" fill="#35c77a" font-weight="600" text-anchor="middle" letter-spacing="0">p2pool pays you 0.00044 XMR</text>
 <rect x="1380" y="896" width="616" height="148" rx="14" fill="#223040" stroke="none" stroke-width="0" />
 <text x="1404" y="924" font-size="17" fill="#f3f6fa" font-weight="700" text-anchor="start" letter-spacing="0">/history</text>
 <text x="1972" y="924" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="end" letter-spacing="0">payouts of both pools</text>
-<text x="1404" y="956" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">31.01. 11:40</text>
-<text x="1540" y="956" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">p2pool payout</text>
+<text x="1404" y="956" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Jan 31, 11:40 AM</text>
+<text x="1558" y="956" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">p2pool payout</text>
 <text x="1972" y="956" font-size="17" fill="#35c77a" font-weight="600" text-anchor="end" letter-spacing="0">0.00044 XMR</text>
-<text x="1404" y="988" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">31.01. 09:05</text>
-<text x="1540" y="988" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">On backup pool</text>
+<text x="1404" y="988" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Jan 31, 9:05 AM</text>
+<text x="1558" y="988" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">On backup pool</text>
 <text x="1972" y="988" font-size="17" fill="#ffb020" font-weight="600" text-anchor="end" letter-spacing="0">3 h 10 min</text>
-<text x="1404" y="1020" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">25.01. 16:20</text>
-<text x="1540" y="1020" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Payout</text>
+<text x="1404" y="1020" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Jan 25, 4:20 PM</text>
+<text x="1558" y="1020" font-size="17" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Payout</text>
 <text x="1972" y="1020" font-size="17" fill="#35c77a" font-weight="600" text-anchor="end" letter-spacing="0">0.01012 XMR</text>
-<text x="1602" y="1020" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">from MoneroOcean</text>
+<text x="1620" y="1020" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">from MoneroOcean</text>
 <path d="M62 1261H102" stroke="#4aa8ff" stroke-width="3" stroke-dasharray="none"/>
 <text x="114" y="1267" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Mining</text>
 <path d="M200 1261H240" stroke="#ff7a1a" stroke-width="3" stroke-dasharray="8 8"/>
