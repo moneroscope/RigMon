@@ -347,6 +347,10 @@ explicitly.
 **Sensors in `/debug` reports nothing at all** — run `python -m rigmon.diagnose`. Most
 often the DLLs are blocked by Windows, or only some of them were copied.
 
+**Slow miners show 0 kH/s** — xmrig-proxy gets too few shares from them to
+measure a speed. Set `custom-diff` in its config; see
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md#slow-miners-show-0-khs-or-a-speed-that-jumps).
+
 ## Development
 
 ```bat

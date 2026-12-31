@@ -487,6 +487,32 @@ still trips the alarm. Leave `CpuSensorNames` empty.
 
 ## Troubleshooting
 
+### Slow miners show 0 kH/s, or a speed that jumps
+
+xmrig-proxy does not ask a miner how fast it is. It estimates the speed from the
+shares the miner sends, and by default it only asks for shares as large as the
+pool wants, often around a million hashes. A miner with 0.3 kH/s finds about one
+of those an hour, so most of the time there is nothing to measure.
+
+Let the proxy ask for smaller shares and measure with those. In `/proc`, stop
+xmrig-proxy, change these two lines in its `config.json`, and start it again:
+
+```json
+"custom-diff": 25000,
+"custom-diff-stats": true,
+```
+
+The same as options: `--custom-diff=25000 --custom-diff-stats`.
+
+The pool still gets only the shares it asks for, so earnings do not change. All
+averages and share counts start again from zero, **Accepted** grows much faster,
+and the xmrig windows show more "accepted" lines. A miner with 0.3 kH/s then
+sends about 7 shares in 10 minutes instead of one an hour.
+
+After any restart of the proxy or a miner, the speed climbs for 10 minutes until
+it is right, because the proxy divides by the full period from the start.
+**Avg 1 h** needs an hour and **Avg 24 h** a day.
+
 ### "Conflict: terminated by other getUpdates request"
 
 Two processes are polling the same bot token. Telegram permits exactly one, and

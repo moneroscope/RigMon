@@ -2,6 +2,25 @@
 
 Versions are `MAJOR.MINOR.PATCH`.
 
+## 6.0.0
+
+The stable release of everything built during 5.x. The program is the same as
+5.19.1; only the guides changed.
+
+- New in the guides: what to do when slow miners show 0 kH/s. Two settings in
+  xmrig-proxy let it measure them properly.
+
+The main changes since 5.16:
+
+- One layout for every screen, and alerts that turn into their own outcome.
+- `/history`, internet outage messages and a weekly summary.
+- Wallet guard: an alert when xmrig-proxy mines to another wallet or pool.
+- monerod and p2pool can run as one unit and are always stopped cleanly.
+- `/stats`, `/rollback`, `/sensors`, `/resetstate`, `/turn_off_rig` and
+  `/restart_rig` are gone; each was a button elsewhere.
+
+No setting has to be changed when updating from any 5.x version.
+
 ## 5.19.1
 
 - Fix: every screen and the heartbeat show the 10-minute hashrate instead of
