@@ -4,6 +4,8 @@ Telegram bot for monitoring and controlling a Monero mining rig: xmrig-proxy
 statistics, monerod node status, MoneroOcean payouts, miner up/down alerts,
 software updates from GitHub, and power control.
 
+![RigMon on the rig: it checks and controls xmrig-proxy, xmrig, p2pool and monerod, and reports to your phone through Telegram](docs/images/topology.png)
+
 ## Documentation
 
 | Document | Covers |
