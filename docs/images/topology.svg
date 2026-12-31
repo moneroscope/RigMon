@@ -3,7 +3,7 @@
 <marker id="ff7a1a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff7a1a"/></marker>
 <marker id="4aa8ff" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa8ff"/></marker>
 <marker id="98a6b8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#98a6b8"/></marker>
-<style>.f{animation:flow 1.8s linear infinite}.p{animation:pulse 2s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes flow{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}.b,.t{opacity:0}.o{animation:old 12s infinite}.b{animation:new 12s infinite}.t{animation:tap 12s infinite;transform-box:fill-box;transform-origin:center}.k{animation:key 12s infinite}@keyframes old{0%,40%{opacity:1}41%,96%{opacity:0}97%,100%{opacity:1}}@keyframes new{0%,42%{opacity:0}43%,95%{opacity:1}96%,100%{opacity:0}}@keyframes tap{0%,28%{opacity:0;transform:scale(1.7)}34%{opacity:.9;transform:scale(1)}38%{opacity:.9;transform:scale(.75)}44%{opacity:0;transform:scale(1.5)}100%{opacity:0}}@keyframes key{0%,35%{fill:#33465b}38%,41%{fill:#ff7a1a}47%,100%{fill:#33465b}}.g{opacity:0;animation:glow 12s infinite}.e .o,.e .b,.e .t,.e .k,.e .g{animation-delay:4s}@keyframes glow{0%,41%{opacity:0}45%{opacity:1}52%{opacity:.75}58%{opacity:1}72%,100%{opacity:0}}@media (prefers-reduced-motion:reduce){.f,.p,.o,.b,.t,.k,.g{animation:none}}</style><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#1d2937"/></pattern><radialGradient id="glow"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".38"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient><filter id="blur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+<style>.f{animation:flow 1.8s linear infinite}.p{animation:pulse 2s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes flow{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}.b,.t{opacity:0}.o{animation:old 12s infinite}.b{animation:new 12s infinite}.t{animation:tap 12s infinite;transform-box:fill-box;transform-origin:center}.k{animation:key 12s infinite}@keyframes old{0%,40%{opacity:1}41%,96%{opacity:0}97%,100%{opacity:1}}@keyframes new{0%,42%{opacity:0}43%,95%{opacity:1}96%,100%{opacity:0}}@keyframes tap{0%,28%{opacity:0;transform:scale(1.7)}34%{opacity:.9;transform:scale(1)}38%{opacity:.9;transform:scale(.75)}44%{opacity:0;transform:scale(1.5)}100%{opacity:0}}@keyframes key{0%,35%{fill:#33465b}38%,41%{fill:#ff7a1a}47%,100%{fill:#33465b}}.x{opacity:0;animation:out 24s infinite}.n{animation:main 24s infinite}@keyframes main{0%,58%{opacity:1}60%,90%{opacity:0}92%,100%{opacity:1}}@keyframes out{0%,58%{opacity:0}60%,90%{opacity:1}92%,100%{opacity:0}}.g{opacity:0;animation:glow 12s infinite}.e .o,.e .b,.e .t,.e .k,.e .g{animation-delay:4s}@keyframes glow{0%,41%{opacity:0}45%{opacity:1}52%{opacity:.75}58%{opacity:1}72%,100%{opacity:0}}@media (prefers-reduced-motion:reduce){.f,.p,.o,.b,.t,.k,.g,.n,.x{animation:none}}</style><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#1d2937"/></pattern><radialGradient id="glow"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".38"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient><filter id="blur" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1219"/><stop offset="1" stop-color="#121c28"/></linearGradient><linearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a2b"/><stop offset="1" stop-color="#e85d04"/></linearGradient></defs>
 <rect width="2080" height="1110" fill="url(#bg)"/>
 <rect width="2080" height="1110" fill="url(#grid)"/>
@@ -44,8 +44,8 @@
 <text x="528" y="487" font-size="17" fill="#35c77a" font-weight="600" text-anchor="start" letter-spacing="0">18.50 kH/s</text>
 <rect x="662" y="398" width="156" height="104" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
 <text x="740.0" y="438" font-size="21" fill="#f3f6fa" font-weight="600" text-anchor="middle" letter-spacing="0">p2pool</text>
-<text x="740.0" y="464" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">decentralised</text>
-<text x="740.0" y="486" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">mining</text>
+<text x="740.0" y="464" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">your own</text>
+<text x="740.0" y="486" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">backup pool</text>
 <rect x="844" y="398" width="156" height="104" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
 <text x="922.0" y="438" font-size="21" fill="#f3f6fa" font-weight="600" text-anchor="middle" letter-spacing="0">monerod</text>
 <text x="922.0" y="464" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">your own</text>
@@ -64,7 +64,14 @@
 <text x="1110" y="196" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">INTERNET</text>
 <rect x="1110" y="240" width="220" height="92" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
 <text x="1220.0" y="284" font-size="21" fill="#f3f6fa" font-weight="600" text-anchor="middle" letter-spacing="0">MoneroOcean</text>
-<text x="1220.0" y="310" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">mining pool</text>
+<text x="1220.0" y="310" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0"> </text>
+<g class="n">
+<text x="1220" y="310" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">main pool</text>
+</g><g class="x">
+<rect x="1110" y="240" width="220" height="92" rx="16" fill="none" stroke="#f0525f" stroke-width="2.5" />
+<text x="1220" y="310" font-size="16" fill="#f0525f" font-weight="600" text-anchor="middle" letter-spacing="0">not answering</text>
+<rect x="662" y="398" width="156" height="104" rx="16" fill="none" stroke="#ffb020" stroke-width="2.5" />
+</g>
 <rect x="1110" y="404" width="220" height="92" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
 <text x="1220.0" y="448" font-size="21" fill="#f3f6fa" font-weight="600" text-anchor="middle" letter-spacing="0">Monero network</text>
 <text x="1220.0" y="474" font-size="16" fill="#98a6b8" font-weight="400" text-anchor="middle" letter-spacing="0">blocks and transactions</text>
@@ -82,12 +89,18 @@
 <path d="M740 602V511" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 8" marker-end="url(#ff7a1a)" marker-start="url(#ff7a1a)"/>
 <path d="M922 602V511" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 8" marker-end="url(#ff7a1a)" marker-start="url(#ff7a1a)"/>
 <path d="M649 602V341" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 8" marker-end="url(#ff7a1a)" marker-start="url(#ff7a1a)"/>
+<path d="M740 336V390" fill="none" stroke="#4aa8ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 8" marker-end="url(#4aa8ff)" />
+<text x="754" y="370" font-size="15" fill="#4aa8ff" font-weight="600" text-anchor="start" letter-spacing="0">backup</text>
 <path d="M1008 710H1102" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"  marker-end="url(#ff7a1a)" marker-start="url(#ff7a1a)"/>
 <path d="M1338 710H1402" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"  marker-end="url(#ff7a1a)" marker-start="url(#ff7a1a)"/>
 <path class="f" d="M330 274C395 274 400 260 466 260" fill="none" stroke="#bfe0ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 59.9"/>
 <path class="f" d="M330 414C410 414 395 286 466 286" fill="none" stroke="#bfe0ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 59.9"/>
 <path class="f" d="M558 398V346" fill="none" stroke="#bfe0ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 59.9"/>
+<g class="n">
 <path class="f" d="M1004 286H1096" fill="none" stroke="#bfe0ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 59.9"/>
+</g><g class="x">
+<path class="f" d="M740 338V386" fill="none" stroke="#ffb020" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 59.9"/>
+</g>
 <path class="f" d="M1012 710H1096" fill="none" stroke="#ffd9b8" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 59.9"/>
 <path class="f" d="M1342 710H1396" fill="none" stroke="#ffd9b8" stroke-width="8" stroke-linecap="round" stroke-dasharray="0.1 59.9"/>
 <text x="1420" y="150" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">YOUR PHONE · CONTROL</text>
@@ -108,32 +121,38 @@
 <rect x="1434" y="420" width="242" height="172" rx="14" fill="#223040" stroke="none" stroke-width="0" />
 <circle cx="1454" cy="444" r="7" fill="#35c77a"/>
 <text x="1470" y="450" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Node synced</text>
-<text x="1448" y="478" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Hashrate</text>
+<text x="1448" y="472" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Pool</text>
+<g class="n">
+<text x="1662" y="472" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">MoneroOcean</text>
+</g><g class="x">
+<text x="1662" y="472" font-size="15" fill="#ffb020" font-weight="600" text-anchor="end" letter-spacing="0">p2pool (backup)</text>
+</g>
+<text x="1448" y="492" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Hashrate</text>
 <g class="o">
-<text x="1662" y="478" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">36.90 kH/s</text>
+<text x="1662" y="492" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">36.90 kH/s</text>
 </g>
 <g class="b">
-<text x="1662" y="478" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">37.42 kH/s</text>
+<text x="1662" y="492" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">37.42 kH/s</text>
 </g>
-<text x="1448" y="502" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">CPU</text>
+<text x="1448" y="512" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">CPU</text>
 <g class="o">
-<text x="1662" y="502" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">57.6 °C</text>
+<text x="1662" y="512" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">57.6 °C</text>
 </g>
 <g class="b">
-<text x="1662" y="502" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">58.1 °C</text>
+<text x="1662" y="512" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">58.1 °C</text>
 </g>
-<text x="1448" y="526" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Updated</text>
+<text x="1448" y="532" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Updated</text>
 <g class="o">
-<text x="1662" y="526" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">14:20:05</text>
+<text x="1662" y="532" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">14:20:05</text>
 </g>
 <g class="b">
-<text x="1662" y="526" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">14:21:12</text>
+<text x="1662" y="532" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">14:21:12</text>
 </g>
-<rect class="k" x="1446" y="542" width="106" height="34" rx="8" fill="#33465b"/>
-<text x="1499.0" y="564.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Refresh</text>
-<rect class="" x="1558" y="542" width="106" height="34" rx="8" fill="#33465b"/>
-<text x="1611.0" y="564.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Home</text>
-<circle class="t" cx="1522" cy="562" r="15" fill="#ffffff" fill-opacity=".55" stroke="#ffffff" stroke-width="2.5"/>
+<rect class="k" x="1446" y="546" width="106" height="34" rx="8" fill="#33465b"/>
+<text x="1499.0" y="568.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Refresh</text>
+<rect class="" x="1558" y="546" width="106" height="34" rx="8" fill="#33465b"/>
+<text x="1611.0" y="568.0" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Home</text>
+<circle class="t" cx="1522" cy="566" r="15" fill="#ffffff" fill-opacity=".55" stroke="#ffffff" stroke-width="2.5"/>
 <rect x="1602" y="604" width="74" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
 <text x="1639.0" y="628" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/home</text>
 <rect x="1434" y="650" width="242" height="172" rx="14" fill="#223040" stroke="none" stroke-width="0" />
@@ -215,9 +234,15 @@
 <circle class="t" cx="1842" cy="717" r="15" fill="#ffffff" fill-opacity=".55" stroke="#ffffff" stroke-width="2.5"/>
 </g>
 <rect x="1754" y="756" width="242" height="66" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<g class="n">
 <circle cx="1774" cy="778" r="7" fill="#35c77a"/>
-<text x="1790" y="784" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Internet is back</text>
-<text x="1768" y="808" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">It was down for 12 min</text>
+<text x="1790" y="784" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">MoneroOcean is back</text>
+<text x="1768" y="808" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">12 min · 14:02–14:14</text>
+</g><g class="x">
+<circle cx="1774" cy="778" r="7" fill="#ffb020"/>
+<text x="1790" y="784" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Mining on the backup pool</text>
+<text x="1768" y="808" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">MoneroOcean is not answering</text>
+</g>
 <text x="60" y="672" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">WHEN A MINER STOPS</text>
 <path d="M77 730V740" stroke="#f0525f" stroke-width="3"/>
 <circle cx="77" cy="710" r="16" fill="#f0525f"/>
