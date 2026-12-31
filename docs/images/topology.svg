@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 1090" width="1760" height="1090" font-family="Segoe UI, Inter, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2080 1110" width="2080" height="1110" font-family="Segoe UI, Inter, Arial, sans-serif">
 <title>RigMon: how it fits into a home mining setup</title><defs>
 <marker id="ff7a1a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff7a1a"/></marker>
 <marker id="4aa8ff" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4aa8ff"/></marker>
 <marker id="98a6b8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#98a6b8"/></marker>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1219"/><stop offset="1" stop-color="#121c28"/></linearGradient><linearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a2b"/><stop offset="1" stop-color="#e85d04"/></linearGradient></defs>
-<rect width="1760" height="1090" fill="url(#bg)"/>
+<rect width="2080" height="1110" fill="url(#bg)"/>
 <text x="60" y="84" font-size="50" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">RigMon</text>
 <text x="60" y="124" font-size="24" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Watch and control your Monero mining setup from your phone</text>
 <text x="60" y="196" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">YOUR MINERS</text>
@@ -77,7 +77,7 @@
 <path d="M649 602V341" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 8" marker-end="url(#ff7a1a)" marker-start="url(#ff7a1a)"/>
 <path d="M1008 710H1102" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"  marker-end="url(#ff7a1a)" marker-start="url(#ff7a1a)"/>
 <path d="M1338 710H1402" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"  marker-end="url(#ff7a1a)" marker-start="url(#ff7a1a)"/>
-<text x="1420" y="150" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">YOUR PHONE</text>
+<text x="1420" y="150" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">YOUR PHONE · ALERTS</text>
 <rect x="1410" y="170" width="290" height="680" rx="38" fill="#05080c" stroke="#4b5e75" stroke-width="3" />
 <rect x="1422" y="184" width="266" height="652" rx="28" fill="#16202b" stroke="none" stroke-width="0" />
 <rect x="1518" y="194" width="74" height="10" rx="5" fill="#05080c" stroke="none" stroke-width="0" />
@@ -86,32 +86,72 @@
 <text x="1484" y="235" font-size="18" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">RigMon</text>
 <text x="1484" y="255" font-size="14" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">bot</text>
 <path d="M1422 272H1688" stroke="#2b3a4c"/>
-<rect x="1584" y="290" width="92" height="38" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
-<text x="1630" y="315" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/miners</text>
-<rect x="1434" y="340" width="226" height="126" rx="14" fill="#223040" stroke="none" stroke-width="0" />
-<circle cx="1454" cy="368" r="7" fill="#35c77a"/>
-<text x="1470" y="374" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Online: 3 · 22.40 kH/s</text>
-<circle cx="1454" cy="398" r="7" fill="#f0525f"/>
-<text x="1470" y="404" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Offline: 1 · rig-c</text>
-<rect x="1446" y="422" width="98" height="32" rx="8" fill="#33465b" stroke="none" stroke-width="0" />
-<text x="1495" y="443" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Refresh</text>
-<rect x="1550" y="422" width="98" height="32" rx="8" fill="#33465b" stroke="none" stroke-width="0" />
-<text x="1599" y="443" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Home</text>
-<rect x="1434" y="482" width="226" height="70" rx="14" fill="#223040" stroke="none" stroke-width="0" />
-<circle cx="1454" cy="508" r="7" fill="#f0525f"/>
-<text x="1470" y="514" font-size="17" fill="#f3f6fa" font-weight="700" text-anchor="start" letter-spacing="0">rig-c DOWN</text>
-<text x="1448" y="538" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Was mining for: 3 d 4 h</text>
-<rect x="1618" y="568" width="58" height="38" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
-<text x="1647" y="593" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/rig</text>
-<rect x="1434" y="618" width="226" height="92" rx="14" fill="#223040" stroke="none" stroke-width="0" />
-<circle cx="1454" cy="644" r="7" fill="#35c77a"/>
-<text x="1470" y="650" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Node synced</text>
-<text x="1448" y="674" font-size="16" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">22.40 kH/s</text>
-<text x="1448" y="697" font-size="16" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">CPU 57.6 °C</text>
-<rect x="1434" y="726" width="226" height="70" rx="14" fill="#223040" stroke="none" stroke-width="0" />
-<circle cx="1454" cy="752" r="7" fill="#35c77a"/>
-<text x="1470" y="758" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Internet is back</text>
-<text x="1448" y="782" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">It was down for 12 min</text>
+<rect x="1434" y="292" width="242" height="70" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1454" cy="318" r="7" fill="#f0525f"/>
+<text x="1470" y="324" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">rig-c DOWN</text>
+<text x="1448" y="348" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Was mining for: 3 d 4 h</text>
+<rect x="1434" y="376" width="242" height="70" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1454" cy="402" r="7" fill="#35c77a"/>
+<text x="1470" y="408" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Internet is back</text>
+<text x="1448" y="432" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">It was down for 12 min</text>
+<rect x="1618" y="464" width="58" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
+<text x="1647.0" y="488" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/rig</text>
+<rect x="1434" y="516" width="242" height="160" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1454" cy="542" r="7" fill="#35c77a"/>
+<text x="1470" y="548" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Node synced</text>
+<text x="1448" y="578" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Hashrate</text>
+<text x="1662" y="578" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">22.40 kH/s</text>
+<text x="1448" y="602" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">CPU</text>
+<text x="1662" y="602" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">57.6 °C</text>
+<rect x="1446" y="626" width="106" height="34" rx="8" fill="#33465b" stroke="none" stroke-width="0" />
+<text x="1499" y="648" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Refresh</text>
+<rect x="1558" y="626" width="106" height="34" rx="8" fill="#33465b" stroke="none" stroke-width="0" />
+<text x="1611" y="648" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">Home</text>
+<rect x="1434" y="700" width="242" height="70" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1454" cy="726" r="7" fill="#35c77a"/>
+<text x="1470" y="732" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">rig-a recovered</text>
+<text x="1448" y="756" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">12 min · 14:02–14:14</text>
+<text x="1740" y="150" font-size="15" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="2">YOUR PHONE · STATS</text>
+<rect x="1730" y="170" width="290" height="680" rx="38" fill="#05080c" stroke="#4b5e75" stroke-width="3" />
+<rect x="1742" y="184" width="266" height="652" rx="28" fill="#16202b" stroke="none" stroke-width="0" />
+<rect x="1838" y="194" width="74" height="10" rx="5" fill="#05080c" stroke="none" stroke-width="0" />
+<circle cx="1776" cy="238" r="17" fill="#ff7a1a"/>
+<text x="1776" y="245" font-size="19" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0">R</text>
+<text x="1804" y="235" font-size="18" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">RigMon</text>
+<text x="1804" y="255" font-size="14" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">bot</text>
+<path d="M1742 272H2008" stroke="#2b3a4c"/>
+<rect x="1910" y="286" width="86" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
+<text x="1953.0" y="310" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/miners</text>
+<rect x="1754" y="332" width="242" height="170" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1774" cy="356" r="7" fill="#35c77a"/>
+<text x="1790" y="362" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Online: 3 · 22.40 kH/s</text>
+<circle cx="1774" cy="382" r="7" fill="#f0525f"/>
+<text x="1790" y="388" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Offline: 1 · rig-c</text>
+<path d="M1768 404H1982" stroke="#3a4d63"/>
+<text x="1768" y="430" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">rig-a</text>
+<text x="1982" y="430" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">16.00 kH/s</text>
+<text x="1768" y="456" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">rig (this PC)</text>
+<text x="1982" y="456" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">4.00 kH/s</text>
+<text x="1768" y="482" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">rig-b</text>
+<text x="1982" y="482" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">2.40 kH/s</text>
+<rect x="1898" y="514" width="98" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
+<text x="1947.0" y="538" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/earnings</text>
+<rect x="1754" y="560" width="242" height="140" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1774" cy="584" r="7" fill="#35c77a"/>
+<text x="1790" y="590" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">Unpaid 0.01860 XMR</text>
+<text x="1768" y="616" font-size="14" fill="#98a6b8" font-weight="600" text-anchor="start" letter-spacing="0">Expected income</text>
+<text x="1768" y="640" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Day</text>
+<text x="1982" y="640" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">0.00211 XMR</text>
+<text x="1768" y="660" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Week</text>
+<text x="1982" y="660" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">0.01477 XMR</text>
+<text x="1768" y="680" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Month</text>
+<text x="1982" y="680" font-size="15" fill="#f3f6fa" font-weight="400" text-anchor="end" letter-spacing="0">0.06330 XMR</text>
+<rect x="1910" y="710" width="86" height="36" rx="14" fill="#2b5278" stroke="none" stroke-width="0" />
+<text x="1953.0" y="734" font-size="17" fill="#f3f6fa" font-weight="400" text-anchor="middle" letter-spacing="0">/history</text>
+<rect x="1754" y="754" width="242" height="68" rx="14" fill="#223040" stroke="none" stroke-width="0" />
+<circle cx="1774" cy="778" r="7" fill="#ffb020"/>
+<text x="1790" y="784" font-size="16" fill="#f3f6fa" font-weight="600" text-anchor="start" letter-spacing="0">7 days: 2 outages</text>
+<text x="1768" y="807" font-size="15" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">47 min in total</text>
 <path d="M64 690H112" stroke="#4aa8ff" stroke-width="3"/>
 <text x="126" y="696" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Mining</text>
 <path d="M64 724H112" stroke="#ff7a1a" stroke-width="3" stroke-dasharray="8 8"/>
@@ -120,25 +160,26 @@
 <text x="126" y="764" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Messages to your phone</text>
 <path d="M64 792H112" stroke="#98a6b8" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>
 <text x="126" y="798" font-size="17" fill="#98a6b8" font-weight="400" text-anchor="start" letter-spacing="0">Not connected</text>
-<rect x="60" y="900" width="395" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="60" y="900" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
 <rect x="60" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
 <text x="88" y="942" font-size="23" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">See</text>
 <text x="88" y="974" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Hashrate, temperatures, node</text>
 <text x="88" y="1000" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">and expected earnings</text>
-<rect x="475" y="900" width="395" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
-<rect x="475" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
-<text x="503" y="942" font-size="23" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Know</text>
-<text x="503" y="974" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">A miner dropped out, the rig is</text>
-<text x="503" y="1000" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">too hot, the internet was down</text>
-<rect x="890" y="900" width="395" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
-<rect x="890" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
-<text x="918" y="942" font-size="23" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Act</text>
-<text x="918" y="974" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Restart a program, install an</text>
-<text x="918" y="1000" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">update or reboot the rig</text>
-<rect x="1305" y="900" width="395" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
-<rect x="1305" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
-<text x="1333" y="942" font-size="23" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Look back</text>
-<text x="1333" y="974" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Outages, hashrate and payouts</text>
-<text x="1333" y="1000" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">of the last 30 days</text>
-<text x="880.0" y="1066" font-size="14" fill="#66768a" font-weight="400" text-anchor="middle" letter-spacing="0">Example names and numbers</text>
+<rect x="555" y="900" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="555" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
+<text x="583" y="942" font-size="23" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Know</text>
+<text x="583" y="974" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">A miner dropped out, the rig is</text>
+<text x="583" y="1000" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">too hot, the internet was down</text>
+<rect x="1050" y="900" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="1050" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
+<text x="1078" y="942" font-size="23" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Act</text>
+<text x="1078" y="974" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Restart a program, install an</text>
+<text x="1078" y="1000" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">update or reboot the rig</text>
+<rect x="1545" y="900" width="475" height="130" rx="16" fill="#18222e" stroke="#2b3a4c" stroke-width="1.5" />
+<rect x="1545" y="922" width="5" height="86" rx="2.5" fill="#ff7a1a"/>
+<text x="1573" y="942" font-size="23" fill="#ff7a1a" font-weight="700" text-anchor="start" letter-spacing="0">Look back</text>
+<text x="1573" y="974" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">Outages, hashrate and payouts</text>
+<text x="1573" y="1000" font-size="18" fill="#f3f6fa" font-weight="400" text-anchor="start" letter-spacing="0">of the last 30 days</text>
+<text x="1040.0" y="1078" font-size="24" fill="#ff7a1a" font-weight="700" text-anchor="middle" letter-spacing="0">@moneroscope</text>
+<text x="2020" y="1076" font-size="14" fill="#7d8ca0" font-weight="400" text-anchor="end" letter-spacing="0">Example names and numbers</text>
 </svg>
