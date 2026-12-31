@@ -55,6 +55,7 @@ updates of the mining programs. [Install](#install) has the details.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it is put together, and where to add things |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Testing, releasing, and updating the rig |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+| [SECURITY.md](SECURITY.md) | Reporting a security problem, and what to do when a secret leaks |
 
 ## Requirements
 
