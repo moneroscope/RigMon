@@ -77,7 +77,7 @@ def test_every_command_handler_is_an_async_function():
 # --- Calling each formatter the way its handler does ------------------------
 
 WORKER = WorkerStats(
-    name="rig-a", ip="1.2.3.4", connections=1, accepted=100, hashrate_1m=1.5, found=True
+    name="rig-a", ip="1.2.3.4", connections=1, accepted=100, hashrate_10m=1.5, found=True
 )
 MINER = Miner(miner_id="1", ip="1.2.3.4", user="wallet.a", rig_id="rig-a", stats=WORKER)
 SUMMARY = RigSummary(proxy_id="abc", miners_now=1, accepted=100, memory_total=4096)

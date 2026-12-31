@@ -2,6 +2,14 @@
 
 Versions are `MAJOR.MINOR.PATCH`.
 
+## 5.19.1
+
+- Fix: every screen and the heartbeat show the 10-minute hashrate instead of
+  the last minute. The proxy estimates speed from shares, which arrive at
+  random, so over one minute a healthy miner could show 0 or three times its
+  speed. After a miner or the proxy restarts, the figure needs about 10 minutes
+  to become right.
+
 ## 5.19.0
 
 - **Internet outages.** The bot checks the connection once a minute. After an

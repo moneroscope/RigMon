@@ -17,7 +17,7 @@ GREEN, RED = constants.GREEN_CIRCLE, constants.RED_CIRCLE
 GIB = 1024**3
 SUMMARY = RigSummary(
     version="6.24.0", uptime_secs=2 * 3600 + 300, miners_now=4, miners_max=5,
-    accepted=48_211, rejected=3, hashrate_1m=18.4, hashrate_1h=18.1, hashrate_24h=9.5,
+    accepted=48_211, rejected=3, hashrate_10m=18.4, hashrate_1h=18.1, hashrate_24h=9.5,
     memory_free=int(7.8 * GIB), memory_total=16 * GIB,
 )
 
@@ -58,7 +58,7 @@ async def test_the_whole_message(tmp_path, sources):
     assert text[: text.index("Updated ")] == f"""{GREEN} Node synced · 18.40 kH/s · CPU 57.6 °C
 
 Hashrate
-1 min     18.40 kH/s
+10 min    18.40 kH/s
 1 hour    18.10 kH/s
 24 hours   9.50 kH/s
 Miners: 4 active · 5 peak

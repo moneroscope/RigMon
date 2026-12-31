@@ -36,7 +36,7 @@ def _workers(up=("rig-a", "rig-b"), down=(), stale=(), last_hash_ms=None):
 
 def _status(**overrides):
     values = dict(
-        summary=RigSummary(hashrate_1m=18.4, hashrate_1h=18.1, hashrate_24h=17.9),
+        summary=RigSummary(hashrate_10m=18.4, hashrate_1h=18.1, hashrate_24h=17.9),
         workers=_workers(),
         node=NodeInfo(height=3_312_345, synchronized=True),
         cpu_c=57.6,
@@ -132,7 +132,7 @@ def context(tmp_path, monkeypatch):
     monkeypatch.setattr(settings_module, "WATCHER_CONFIG", tmp_path / "config_watcher.ini")
 
     async def summary(state):
-        return RigSummary(hashrate_1m=18.4, hashrate_1h=18.1, hashrate_24h=17.9)
+        return RigSummary(hashrate_10m=18.4, hashrate_1h=18.1, hashrate_24h=17.9)
 
     async def workers(state):
         return _workers()

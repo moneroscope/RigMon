@@ -23,7 +23,7 @@ AGENT = "XMRig/6.24.0 (Windows NT 10.0; Win64; x64) libuv/1.51.0 msvc/2022"
 def _miner(rig_id, rate, user=WALLET_A, ip="203.0.113.7"):
     stats = WorkerStats(
         name=rig_id or user, connections=1, accepted=24_105, rejected=1,
-        hashrate_1m=rate, hashrate_1h=9.15, hashrate_24h=9.1,
+        hashrate_10m=rate, hashrate_1h=9.15, hashrate_24h=9.1,
     )
     return Miner(miner_id="1", ip=ip, user=user, rig_id=rig_id, agent=AGENT, stats=stats)
 
@@ -203,3 +203,18 @@ async def test_wallets_while_the_proxy_is_down(tmp_path, proxy):
 
 async def test_an_unknown_wallet_view_does_nothing(tmp_path, proxy):
     assert await _tap(tmp_path, "nonsense") == []
+
+
+def test_one_lucky_minute_does_not_show():
+    """Real report: 48 kH/s for a 16 kH/s miner, and 0 for its twin."""
+    from rigmon.domain.models import Miner, WorkerStats
+
+    miners = [
+        Miner(rig_id=name, stats=WorkerStats(
+            name=name, connections=1, hashrate_1m=minute, hashrate_10m=16.1, hashrate_1h=16.0
+        ))
+        for name, minute in (("rig-a", 48.0), ("rig-b", 0.0))
+    ]
+    text = "".join(f"{formatting._online_card(miner, '').text}" for miner in miners)
+    assert text.count("16.10 kH/s") == 2
+    assert "48.00" not in text and " 0.00" not in text.split("Avg 24 h")[0]

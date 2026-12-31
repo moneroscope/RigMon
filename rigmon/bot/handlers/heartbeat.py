@@ -98,7 +98,7 @@ async def tick(context: ContextTypes.DEFAULT_TYPE) -> None:
             reachable=workers is not None,
             up=len(up),
             down=len(formatting.recently_down(workers)),
-            hashrate_khs=sum(worker.hashrate_1m for worker in up),
+            hashrate_khs=sum(worker.hashrate_10m for worker in up),
             in_maintenance=maintenance.get(context.bot_data).quiet(),
             report_mining=settings.heartbeat_report_mining,
         )

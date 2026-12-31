@@ -56,6 +56,8 @@ class WorkerStats:
     invalid: int = 0
     hashes: int = 0
     last_hash: int = 0
+    # From the shares a miner sends, which arrive at random: over one minute a
+    # healthy miner can show 0 or three times its speed. Screens use 10 minutes.
     hashrate_1m: float = 0.0
     hashrate_10m: float = 0.0
     hashrate_1h: float = 0.0

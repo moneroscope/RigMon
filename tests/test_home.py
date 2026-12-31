@@ -18,7 +18,7 @@ NOW = 1_800_000_000.0
 def _workers(up=2, down=0):
     recent = int((NOW - 600) * 1000)
     return [
-        WorkerStats(name=f"rig-{i}", connections=1, hashrate_1m=5.0) for i in range(up)
+        WorkerStats(name=f"rig-{i}", connections=1, hashrate_10m=5.0) for i in range(up)
     ] + [
         WorkerStats(name=f"down-{i}", connections=0, last_hash=recent) for i in range(down)
     ]
@@ -67,7 +67,7 @@ def settings(tmp_path):
 
 
 def _patch_proxy(monkeypatch):
-    stats = WorkerStats(name="rig-a", connections=1, hashrate_1m=5.0)
+    stats = WorkerStats(name="rig-a", connections=1, hashrate_10m=5.0)
     miners = [Miner(miner_id="1", rig_id="rig-a", user="w", stats=stats)]
 
     async def fetch_both(state):
@@ -186,13 +186,13 @@ def test_miners_view_opens_with_the_verdict():
 
 def test_rig_verdict_reports_the_worst_problem():
     healthy = formatting.rig_verdict(
-        NodeInfo(height=1, synchronized=True), RigSummary(hashrate_1m=18.4), 55.0
+        NodeInfo(height=1, synchronized=True), RigSummary(hashrate_10m=18.4), 55.0
     )
     assert healthy.startswith(constants.GREEN_CIRCLE)
     assert "Node synced" in healthy and "18.40 kH/s" in healthy
 
     warm = formatting.rig_verdict(
-        NodeInfo(height=1, synchronized=True), RigSummary(hashrate_1m=18.4), 70.0
+        NodeInfo(height=1, synchronized=True), RigSummary(hashrate_10m=18.4), 70.0
     )
     assert warm.startswith(constants.ORANGE_CIRCLE)
     assert "warm" in warm
@@ -239,7 +239,7 @@ def test_last_seen_understands_milliseconds_and_seconds():
 
 def test_live_shows_how_long_each_rig_has_been_down():
     text = formatting.live_status(
-        summary=RigSummary(hashrate_1m=10.0),
+        summary=RigSummary(hashrate_10m=10.0),
         workers=_workers(up=1, down=1),
         node=NodeInfo(height=1, synchronized=True),
         cpu_c=50.0,

@@ -280,7 +280,7 @@ def fleet_verdict(workers: list[WorkerStats] | None, now: float | None = None) -
         return verdict(constants.RED_CIRCLE, PROXY_DOWN)
     up = [worker for worker in workers if worker.is_online]
     down = recently_down(workers, now)
-    text = fleet_counts(len(up), len(down), sum(worker.hashrate_1m for worker in up))
+    text = fleet_counts(len(up), len(down), sum(worker.hashrate_10m for worker in up))
     if not up:
         return verdict(constants.RED_CIRCLE, text)
     return verdict(constants.ORANGE_CIRCLE if down else constants.GREEN_CIRCLE, text)
@@ -443,14 +443,14 @@ def live_status(
     if summary is None:
         first = verdict(constants.RED_CIRCLE, PROXY_DOWN)
     elif workers is None:
-        first = verdict(constants.ORANGE_CIRCLE, f"{summary.hashrate_1m:.2f} kH/s")
+        first = verdict(constants.ORANGE_CIRCLE, f"{summary.hashrate_10m:.2f} kH/s")
     else:
         dot = constants.GREEN_CIRCLE
         if not up:
             dot = constants.RED_CIRCLE
         elif down or node is None or node.synchronized is False:
             dot = constants.ORANGE_CIRCLE
-        first = verdict(dot, fleet_counts(len(up), len(down), summary.hashrate_1m))
+        first = verdict(dot, fleet_counts(len(up), len(down), summary.hashrate_10m))
 
     names = [
         f"{short_wallet(worker.name)}, {ago(now - (_last_share_secs(worker) or now))}"
@@ -613,7 +613,7 @@ def rig_verdict(
             worse(constants.RED_CIRCLE)
             problems.append("xmrig-proxy is not answering")
         else:
-            fine.append(f"{summary.hashrate_1m:.2f} kH/s")
+            fine.append(f"{summary.hashrate_10m:.2f} kH/s")
         if cpu_temp is not None:
             reading = f"CPU {cpu_temp} {constants.CELSIUS}"
             if cpu_temp > constants.CPU_TEMP_WARN_MAX:
@@ -877,7 +877,7 @@ def _hashrate_block(summary: RigSummary | None) -> Block:
     if summary is None:
         return Block(f"<b>Hashrate</b>\n{esc(constants.ERROR_CONNECTION)}")
     rates = [
-        ("1 min", f"{summary.hashrate_1m:.2f}"),
+        ("10 min", f"{summary.hashrate_10m:.2f}"),
         ("1 hour", f"{summary.hashrate_1h:.2f}"),
         ("24 hours", f"{summary.hashrate_24h:.2f}"),
     ]
@@ -1024,7 +1024,7 @@ def _share_rows(stats: WorkerStats) -> list[tuple[str, str]]:
 
 def _online_card(miner: Miner, mark: str) -> Block:
     name = miner.display_name
-    title = f"{short_wallet(name)}{mark} · {miner.stats.hashrate_1m:.2f} kH/s"
+    title = f"{short_wallet(name)}{mark} · {miner.stats.hashrate_10m:.2f} kH/s"
     return _card(
         verdict(constants.GREEN_CIRCLE, title),
         [
@@ -1092,7 +1092,7 @@ def miners_messages(
     if miners is None or workers is None:
         blocks.append(Block(esc(constants.ERROR_CONNECTION)))
     if show_active:
-        fastest = sorted(miners or [], key=lambda miner: miner.stats.hashrate_1m, reverse=True)
+        fastest = sorted(miners or [], key=lambda miner: miner.stats.hashrate_10m, reverse=True)
         blocks += [_online_card(miner, mark(miner.rig_id, miner.user)) for miner in fastest]
         if miners == [] and not show_offline:
             blocks.append(Block("No online miners."))

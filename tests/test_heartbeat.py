@@ -127,7 +127,7 @@ async def test_start_sends_the_start_signal(context):
 
 @pytest.mark.asyncio
 async def test_tick_sends_success_with_status(context, monkeypatch):
-    _workers(monkeypatch, [WorkerStats(name="a", connections=1, hashrate_1m=5.0)])
+    _workers(monkeypatch, [WorkerStats(name="a", connections=1, hashrate_10m=5.0)])
     await job.tick(context)
     url, text = context.sent_pings[-1]
     assert url == URL

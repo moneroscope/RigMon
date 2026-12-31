@@ -190,7 +190,7 @@ def watched_summary(miners: list, watched: list[str]) -> tuple[int, list[str], f
         matched = wanted.keys() & {name.lower() for name in active_names([miner])}
         if matched:
             up |= matched
-            hashrates[miner.stats.name or miner.miner_id] = miner.stats.hashrate_1m
+            hashrates[miner.stats.name or miner.miner_id] = miner.stats.hashrate_10m
     offline = [name for key, name in wanted.items() if key not in up]
     return len(up), offline, sum(hashrates.values())
 

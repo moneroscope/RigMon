@@ -14,7 +14,7 @@ GREEN, RED = constants.GREEN_CIRCLE, constants.RED_CIRCLE
 
 
 def _miner(name, hashrate=5.0, miner_id=None):
-    stats = WorkerStats(name=name, connections=1, hashrate_1m=hashrate)
+    stats = WorkerStats(name=name, connections=1, hashrate_10m=hashrate)
     return Miner(miner_id=miner_id or name, rig_id=name, user="w", stats=stats)
 
 
