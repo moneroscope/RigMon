@@ -29,7 +29,15 @@ software updates from GitHub, and power control.
    REQUIRED.
 4. Copy `config_updater_prod.ini.example` to `config_updater_prod.ini` and enter
    the folders of your mining programs.
-5. Run `runTgBot.bat`, elevated.
+5. For temperatures and overheating alerts, install LibreHardwareMonitor. It is
+   not included; everything else works without it.
+   - Download the **net472** build from its
+     [releases](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases)
+     and unzip all of its files into a folder named `sensors` in the bot folder.
+   - Run `sensors\LibreHardwareMonitor.exe` once as administrator and accept the
+     prompt to install PawnIO, the driver that reads the sensors. Then close it.
+   - More in [CPU temperature](#cpu-temperature).
+6. Run `runTgBot.bat`, elevated.
 
 There is no separate setup step. On first run, `runTgBot.bat` (through
 `setup_venv.bat`) creates `.venv` and installs the requirements, which takes a
