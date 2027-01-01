@@ -123,6 +123,7 @@ def start(script: NodeScript) -> str:
         launched = subprocess.Popen(
             _command(script, error_file),
             cwd=str(script.script.parent),
+            env=processes.powershell_env(),
             creationflags=processes.NEW_CONSOLE,
         )
     except OSError as exc:

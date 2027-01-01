@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -202,7 +203,30 @@ def test_the_real_powershell_reports_the_scripts_own_error(settings, monkeypatch
         "param([string]$Name) throw \"no folder for $Name\"", encoding="utf-8"
     )
     settings.node_script.config.write_text("@{ Name = 'rig-a' }", encoding="utf-8")
+    # As when the bot is started from PowerShell 7: its modules come first, and
+    # Windows PowerShell cannot load Import-PowerShellDataFile from them.
+    newer = tmp_path / "modules" / "Microsoft.PowerShell.Utility"
+    newer.mkdir(parents=True)
+    (newer / "Microsoft.PowerShell.Utility.psd1").write_text(
+        "@{ ModuleVersion = '7.0.0.0'; GUID = '1da87e53-152b-403e-98dc-74d7b4d63d59'; "
+        "PowerShellVersion = '7.0'; CmdletsToExport = 'Import-PowerShellDataFile' }",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PSModulePath", f"{newer.parent};{os.environ.get('PSModulePath', '')}")
     assert "no folder for rig-a" in node.start(settings.node_script)
+
+
+def test_powershell_is_started_without_the_callers_modules(monkeypatch, tmp_path):
+    script, started = tmp_path / "start.ps1", {}
+    script.write_text("", encoding="utf-8")
+    monkeypatch.setenv("PSModulePath", "C:\\other")
+    monkeypatch.setattr(
+        processes.subprocess, "Popen", lambda command, **options: started.update(options)
+    )
+    assert processes.run_powershell_script(script)
+    names = {name.lower() for name in started["env"]}
+    assert "psmodulepath" not in names
+    assert "path" in names
 
 
 # --- /updater and rollback --------------------------------------------------

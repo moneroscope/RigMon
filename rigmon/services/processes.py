@@ -19,6 +19,7 @@ Changes from ``process_helper.py``:
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -143,6 +144,17 @@ def start_program(executable: Path) -> bool:
     return True
 
 
+def powershell_env() -> dict[str, str]:
+    """The environment to start Windows PowerShell with.
+
+    When the bot itself was started from PowerShell 7, PSModulePath lists that
+    version's modules first. Windows PowerShell cannot load them, and basic
+    commands such as Import-PowerShellDataFile are then missing. Without the
+    variable it uses its own modules.
+    """
+    return {name: value for name, value in os.environ.items() if name.lower() != "psmodulepath"}
+
+
 def run_powershell_script(script: Path) -> bool:
     """Run a PowerShell script in a new console window.
 
@@ -157,6 +169,7 @@ def run_powershell_script(script: Path) -> bool:
         subprocess.Popen(
             ["powershell.exe", "-NoExit", "-File", str(script)],
             cwd=str(script.parent),
+            env=powershell_env(),
             creationflags=NEW_CONSOLE,
         )
     except OSError as exc:
