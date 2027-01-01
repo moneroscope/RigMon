@@ -430,7 +430,10 @@ async def test_an_abort_during_the_countdown_starts_the_node_again(
     await asyncio.wait_for(counting.wait(), 5)
     await admin.cancel_power(FakeUpdate(), context)
     query, _ = await asyncio.wait_for(task, 5)
-    assert calls == ["stop node", "restart_computer", "cancel", "cancel", "start node"]
+    # Both sides cancel, at the same time and in any order. What matters is that
+    # the restart is cancelled before the node starts.
+    assert calls[:3] == ["stop node", "restart_computer", "cancel"]
+    assert sorted(calls[3:]) == ["cancel", "start node"]
     assert "monerod is running" in query.last
 
 
