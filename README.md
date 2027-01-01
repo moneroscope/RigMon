@@ -485,6 +485,12 @@ tests/                 no network, hardware or config needed
 tools/                 build_release.ps1
 ```
 
+## Support
+
+Made with heart, in many sleepless nights, since 2021. RigMon is free and has no dev
+fee. If it helps you, you can [donate some Monero](DONATE.md), star the repository, or
+tell another miner about it.
+
 ## License
 
 Copyright (C) 2026 moneroscope
